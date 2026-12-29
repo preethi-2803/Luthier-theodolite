@@ -152,8 +152,8 @@
           const hovered = this.input.inside
             ? this.scene.handleHover(this.input.x, this.input.y, true)
             : this.scene.handleHover(-999, -999, false);
-          this.input.setCursor(hovered ? 'pointer' : 'default');
-          this.scene.update(dt, this.capabilities.reducedMotion);
+          this.input.setCursor(this.scene.rig.dragMode ? 'grabbing' : hovered ? 'pointer' : 'default');
+          this.scene.update(dt, this.capabilities.reducedMotion, this.input);
         },
         render: (ctx, viewport) => {
           this.scene.render(ctx, viewport, S.WORKSHOP);
@@ -275,6 +275,24 @@
         }
       });
 
+      this.events.on('input:move', (pt) => {
+        if (this.state.currentName === S.WORKSHOP) {
+          this.scene.handlePointerMove(pt.x, pt.y);
+        }
+      });
+
+      this.events.on('input:up', () => {
+        if (this.state.currentName === S.WORKSHOP) {
+          this.scene.handlePointerUp();
+        }
+      });
+
+      this.events.on('input:wheel', (e) => {
+        if (this.state.currentName === S.WORKSHOP) {
+          this.scene.handleWheel(e.deltaY, e.x, e.y);
+        }
+      });
+
       // Keyboard shortcuts
       this.events.on('input:keydown', ({ code, event }) => {
         if (code === 'F3' || code === 'Backquote') {
@@ -308,6 +326,17 @@
         }
         // Number keys 1-4 pluck G/D/A/E strings inside Workshop mode
         if (this.state.currentName === S.WORKSHOP) {
+          if (code === 'KeyR') {
+            this.audio.unlock();
+            this.scene.rig.reset();
+            return;
+          }
+          if (code === 'Space') {
+            if (event) event.preventDefault();
+            this.audio.unlock();
+            this.scene.rig.fireSightPulse();
+            return;
+          }
           const idx = ['Digit1', 'Digit2', 'Digit3', 'Digit4'].indexOf(code);
           if (idx >= 0) {
             this.audio.unlock();

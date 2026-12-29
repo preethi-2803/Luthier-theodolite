@@ -71,8 +71,11 @@
       this._patternsReady = false;
       this._patterns = {};
       this.environment = new LG.WorkshopEnvironment(config, assets, compat);
+      this.rig = new LG.TheodoliteRig(compat, audio, events);
       this.lastInteractionLabel = '';
       this.lastInteractionTimer = 0;
+
+      this.events.on('rig:announce', ({ label }) => this._announce(label));
     }
 
     _createDustMotes(count) {
@@ -154,6 +157,12 @@
         return this.hoveredId;
       }
 
+      const rigHover = this.rig.handleHover(stageX, stageY);
+      if (rigHover) {
+        this.hoveredId = `rig:${rigHover}`;
+        return this.hoveredId;
+      }
+
       for (let i = 0; i < this.hotspots.length; i += 1) {
         const hs = this.hotspots[i];
         const dx = stageX - hs.x;
@@ -183,6 +192,10 @@
         }
       }
 
+      if (this.rig.handlePointerDown(stageX, stageY)) {
+        return true;
+      }
+
       for (let i = 0; i < this.hotspots.length; i += 1) {
         const hs = this.hotspots[i];
         const dx = stageX - hs.x;
@@ -196,11 +209,24 @@
       return false;
     }
 
+    handlePointerMove(stageX, stageY) {
+      return this.rig.handlePointerMove(stageX, stageY);
+    }
+
+    handlePointerUp() {
+      return this.rig.handlePointerUp();
+    }
+
+    handleWheel(deltaY, stageX, stageY) {
+      return this.rig.handleWheel(deltaY, stageX, stageY);
+    }
+
     pluckString(index) {
       const s = this.strings[index];
       if (!s) return;
       s.amp = 6.5;
       s.phase = 0;
+      const tunedFreq = s.freq * (1 + this.rig.fretRatio * 0.12);
       this.resonanceEnergy = Math.min(1, this.resonanceEnergy + 0.36);
       this.ripples.push({
         x: s.x,
@@ -210,8 +236,8 @@
         alpha: 0.65,
         color: 'rgba(245, 211, 132,'
       });
-      this.audio.playPluck(s.freq, 0.24);
-      this._announce(`String ${s.label} · ${Math.round(s.freq)} Hz`);
+      this.audio.playPluck(tunedFreq, 0.24);
+      this._announce(`String ${s.label} · ${Math.round(tunedFreq)} Hz`);
     }
 
     activateHotspot(id) {
@@ -253,7 +279,7 @@
       this.events.emit('workshop:interact', { label });
     }
 
-    update(dt, reducedMotion) {
+    update(dt, reducedMotion, input) {
       const motionScale = reducedMotion ? 0.18 : 1;
       this.time += dt * motionScale;
 
@@ -329,6 +355,10 @@
 
       if (this.environment) {
         this.environment.update(dt, motionScale);
+      }
+
+      if (this.rig) {
+        this.rig.update(dt, input, this.time);
       }
 
       if (this.lastInteractionTimer > 0) {
@@ -1282,6 +1312,12 @@
     }
 
     _renderTheodoliteHero(ctx) {
+      if (this.rig) {
+        this.rig.render(ctx, this._patterns.spruceGrain, this.time, this.resonanceEnergy, this.strings);
+      }
+    }
+
+    _unusedOldHeroSkip() {
       const cx = 640;
       const baseY = 548;
 

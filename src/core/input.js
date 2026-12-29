@@ -135,6 +135,21 @@
         this._keys.clear();
         this.isDown = false;
       });
+
+      this._listen(
+        c,
+        'wheel',
+        (e) => {
+          e.preventDefault();
+          this._updatePointer(e.clientX, e.clientY);
+          this.events.emit('input:wheel', {
+            deltaY: e.deltaY || 0,
+            x: this.x,
+            y: this.y
+          });
+        },
+        { passive: false }
+      );
     }
 
     setCursor(cursor) {
