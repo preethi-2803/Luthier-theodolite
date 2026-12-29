@@ -33,7 +33,8 @@ src/
     audio.js                # Optional procedural Web Audio acoustic engine
     assets.js               # Asset loader & procedural offscreen textures
   scene/
-    drawing.js              # Reusable steampunk/luthier vector drawing helpers
+    drawing.js              # Reusable steampunk/luthier vector & instrument helpers
+    workshopEnvironment.js  # Cached vaults, subterranean chasms, benches & instruments
     workshopScene.js        # Layered single-screen acoustic workshop scene
 ```
 

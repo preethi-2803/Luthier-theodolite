@@ -70,6 +70,7 @@
       // Cached CanvasPattern references created lazily once ctx is ready
       this._patternsReady = false;
       this._patterns = {};
+      this.environment = new LG.WorkshopEnvironment(config, assets, compat);
       this.lastInteractionLabel = '';
       this.lastInteractionTimer = 0;
     }
@@ -326,6 +327,10 @@
         }
       }
 
+      if (this.environment) {
+        this.environment.update(dt, motionScale);
+      }
+
       if (this.lastInteractionTimer > 0) {
         this.lastInteractionTimer = Math.max(0, this.lastInteractionTimer - dt);
       }
@@ -345,6 +350,15 @@
       ctx.translate(pX * 0.35, pY * 0.35);
       this._renderWindow(ctx);
       ctx.restore();
+
+      // 2b. Cached detailed acoustic vaults, subterranean chasms, side benches & decorative instruments
+      if (this.environment) {
+        ctx.save();
+        ctx.translate(pX * 0.44, pY * 0.44);
+        this.environment.renderStatic(ctx);
+        this.environment.renderChasmAtmosphere(ctx, this.time, this.resonanceEnergy);
+        ctx.restore();
+      }
 
       // 3. Copper acoustic conduits, resonator pipes, blueprint & wall clockwork
       ctx.save();
@@ -978,6 +992,26 @@
 
       // Left & right brass corner apron rivets
       [180, 320, 960, 1100].forEach((rx) => Draw.rivet(ctx, rx, edgeY + 21, 2));
+
+      // Iron & brass C-clamps gripping the cantilevered workbench lip
+      Draw.cClamp(ctx, 178, edgeY + 2, 0.92);
+      Draw.cClamp(ctx, 1044, edgeY + 2, 0.92);
+
+      // Subtle spruce wood shavings curls resting near the left bench edge
+      ctx.save();
+      ctx.strokeStyle = 'rgba(222, 174, 114, 0.65)';
+      ctx.lineWidth = 2;
+      [
+        { x: 64, y: topY + 28, r: 7 },
+        { x: 78, y: topY + 34, r: 5.5 },
+        { x: 468, y: topY + 40, r: 6 },
+        { x: 484, y: topY + 34, r: 4.5 }
+      ].forEach((c) => {
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, c.r, 0.2, Math.PI * 1.55);
+        ctx.stroke();
+      });
+      ctx.restore();
     }
 
     _renderBenchPropsLeft(ctx) {

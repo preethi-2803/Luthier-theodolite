@@ -30,7 +30,8 @@
         ['brushedBrass', () => this._buildBrushedBrassTexture(256, 128)],
         ['spruceGrain', () => this._buildWoodTexture(256, 128, '#c8955c', '#9e6b37', '#e0b67d', false)],
         ['parchment', () => this._buildParchmentTexture(256, 256)],
-        ['filmGrain', () => this._buildGrainTexture(192, 192)]
+        ['filmGrain', () => this._buildGrainTexture(192, 192)],
+        ['stoneVault', () => this._buildStoneVaultTexture(256, 256)]
       ];
 
       this.totalCount = images.length + proceduralTasks.length;
@@ -234,6 +235,45 @@
         const bright = rng() > 0.5;
         ctx.fillStyle = bright ? 'rgba(255, 240, 200, 0.032)' : 'rgba(0, 0, 0, 0.045)';
         ctx.fillRect(x, y, 1, 1);
+      }
+      return c;
+    }
+
+    _buildStoneVaultTexture(w, h) {
+      const c = this.compat.createOffscreenCanvas(w, h);
+      const ctx = c.getContext('2d');
+      const rng = this._seeded(6247);
+
+      ctx.fillStyle = '#181a1c';
+      ctx.fillRect(0, 0, w, h);
+
+      const rows = 8;
+      const rowH = h / rows;
+      for (let r = 0; r < rows; r += 1) {
+        const y = r * rowH;
+        const offset = (r % 2) * 32;
+        for (let x = -offset; x < w; x += 64) {
+          const shade = 24 + Math.floor(rng() * 14);
+          const warm = Math.floor(rng() * 6);
+          ctx.fillStyle = `rgb(${shade + warm}, ${shade + 2}, ${shade + 4})`;
+          ctx.fillRect(x + 2, y + 2, 60, rowH - 4);
+
+          // Top chamfer highlight
+          ctx.fillStyle = 'rgba(214, 194, 160, 0.06)';
+          ctx.fillRect(x + 2, y + 2, 60, 2);
+
+          // Bottom shadow seam
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+          ctx.fillRect(x + 2, y + rowH - 4, 60, 2);
+        }
+      }
+
+      // Fine mineral pitting
+      for (let i = 0; i < 650; i += 1) {
+        const x = rng() * w;
+        const y = rng() * h;
+        ctx.fillStyle = rng() > 0.5 ? 'rgba(200, 185, 155, 0.035)' : 'rgba(0, 0, 0, 0.08)';
+        ctx.fillRect(x, y, 2, 2);
       }
       return c;
     }

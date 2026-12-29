@@ -436,6 +436,8 @@
         assetsLoaded: this.assets.loadedCount,
         assetsTotal: this.assets.totalCount,
         textures: Array.from(this.assets.textures.keys()),
+        environmentCache:
+          this.scene && this.scene.environment ? this.scene.environment.stats : null,
         running: this.running
       };
     }

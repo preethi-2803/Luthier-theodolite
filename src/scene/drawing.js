@@ -327,6 +327,280 @@
       Draw.rivet(ctx, 42, 6.5, 2.1);
       Draw.rivet(ctx, 6.5, 42, 2.1);
       ctx.restore();
+    },
+
+    /**
+     * Decorative suspended violin/cello soundboard body (carved bouts + f-holes + scroll).
+     */
+    violinBody(ctx, x, y, scale, rotation, tintHex) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(rotation || 0);
+      ctx.scale(scale || 1, scale || 1);
+
+      // Soft shadow
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
+      ctx.beginPath();
+      ctx.ellipse(4, 18, 22, 34, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Neck & scroll
+      ctx.fillStyle = '#3a2214';
+      ctx.fillRect(-3.5, -52, 7, 36);
+      ctx.beginPath();
+      ctx.arc(0, -54, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#d4a657';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      // Tuning pegs
+      ctx.fillStyle = '#1b1109';
+      ctx.fillRect(-10, -49, 20, 2.2);
+      ctx.fillRect(-9, -43, 18, 2.2);
+
+      // Upper & lower violin bouts
+      const bodyGrad = ctx.createLinearGradient(-24, -10, 24, 38);
+      bodyGrad.addColorStop(0, tintHex || '#cf9a62');
+      bodyGrad.addColorStop(0.55, '#9d6634');
+      bodyGrad.addColorStop(1, '#583416');
+      ctx.fillStyle = bodyGrad;
+      ctx.strokeStyle = '#2d190b';
+      ctx.lineWidth = 1.6;
+
+      ctx.beginPath();
+      ctx.moveTo(0, -22);
+      ctx.bezierCurveTo(22, -22, 22, 0, 12, 6);
+      ctx.bezierCurveTo(8, 9, 10, 14, 16, 18);
+      ctx.bezierCurveTo(28, 26, 26, 52, 0, 52);
+      ctx.bezierCurveTo(-26, 52, -28, 26, -16, 18);
+      ctx.bezierCurveTo(-10, 14, -8, 9, -12, 6);
+      ctx.bezierCurveTo(-22, 0, -22, -22, 0, -22);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Subtle inner purfling border
+      ctx.strokeStyle = 'rgba(35, 20, 10, 0.55)';
+      ctx.lineWidth = 0.9;
+      ctx.save();
+      ctx.scale(0.86, 0.9);
+      ctx.translate(0, 2.2);
+      ctx.stroke();
+      ctx.restore();
+
+      // Paired f-holes
+      Draw.fHole(ctx, -9, 22, 0.55, false);
+      Draw.fHole(ctx, 9, 22, 0.55, true);
+
+      // Fingerboard & tailpiece
+      ctx.fillStyle = '#1d140f';
+      ctx.fillRect(-3.2, -32, 6.4, 38);
+      ctx.beginPath();
+      ctx.moveTo(-4, 34);
+      ctx.lineTo(4, 34);
+      ctx.lineTo(2, 50);
+      ctx.lineTo(-2, 50);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.restore();
+    },
+
+    /**
+     * Decorative coiled brass French horn / acoustic collector horn.
+     */
+    frenchHorn(ctx, x, y, scale, rotation) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(rotation || 0);
+      ctx.scale(scale || 1, scale || 1);
+
+      // Drop shadow
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.34)';
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.arc(3, 4, 24, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Outer coiled brass tubing
+      ctx.strokeStyle = Draw.createBrassGradient(ctx, -28, -28, 28, 28, false);
+      ctx.lineWidth = 8.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, 24, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = '#3b240b';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(0, 0, 28.2, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(0, 0, 19.8, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Inner loop
+      ctx.strokeStyle = Draw.createBrassGradient(ctx, -14, -14, 14, 14, true);
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.arc(2, -1, 13, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Flared bell
+      ctx.fillStyle = Draw.createBrassGradient(ctx, 10, 8, 44, 38, false);
+      ctx.beginPath();
+      ctx.moveTo(14, 16);
+      ctx.quadraticCurveTo(30, 18, 42, 4);
+      ctx.quadraticCurveTo(46, 22, 34, 38);
+      ctx.quadraticCurveTo(18, 30, 10, 22);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#2d1c0a';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      // Bell interior dark throat
+      ctx.fillStyle = '#3a220b';
+      ctx.beginPath();
+      ctx.ellipse(37, 21, 5, 13, 0.42, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Valve keys
+      ctx.fillStyle = '#e7c375';
+      [-6, 0, 6].forEach((vx) => {
+        ctx.fillRect(vx - 1.5, -18, 3, 14);
+      });
+      ctx.restore();
+    },
+
+    /**
+     * Decorative upright wooden psaltery / zither soundbox with taut diagonal strings.
+     */
+    psaltery(ctx, x, y, scale, rotation) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(rotation || 0);
+      ctx.scale(scale || 1, scale || 1);
+
+      // Shadow
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.36)';
+      ctx.beginPath();
+      ctx.moveTo(-26, -34);
+      ctx.lineTo(28, -16);
+      ctx.lineTo(28, 36);
+      ctx.lineTo(-26, 36);
+      ctx.closePath();
+      ctx.fill();
+
+      // Soundboard trapezoid
+      const g = ctx.createLinearGradient(-28, -36, 26, 34);
+      g.addColorStop(0, '#c8955c');
+      g.addColorStop(0.6, '#93602f');
+      g.addColorStop(1, '#583516');
+      ctx.fillStyle = g;
+      ctx.strokeStyle = '#2b180b';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(-28, -36);
+      ctx.lineTo(24, -18);
+      ctx.lineTo(24, 34);
+      ctx.lineTo(-28, 34);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Circular rosette soundhole
+      ctx.fillStyle = '#211309';
+      ctx.beginPath();
+      ctx.arc(-4, 6, 10, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#d9ab59';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+
+      // Diagonal strings + tuning pins
+      ctx.strokeStyle = 'rgba(245, 224, 168, 0.8)';
+      ctx.lineWidth = 0.85;
+      for (let i = 0; i < 8; i += 1) {
+        const y0 = -28 + i * 7.6;
+        const y1 = -12 + i * 5.6;
+        ctx.beginPath();
+        ctx.moveTo(-22, y0);
+        ctx.lineTo(18, y1);
+        ctx.stroke();
+        Draw.rivet(ctx, -23, y0, 1.3);
+        Draw.rivet(ctx, 19, y1, 1.3);
+      }
+
+      ctx.restore();
+    },
+
+    /**
+     * Tiered brass acoustic chime bell hung on a crossbar.
+     */
+    chimeBell(ctx, x, y, radius, height) {
+      ctx.save();
+      ctx.translate(x, y);
+
+      // Suspension chain/rod
+      ctx.strokeStyle = '#8b6327';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(0, 10);
+      ctx.stroke();
+
+      // Flared bell silhouette
+      ctx.fillStyle = Draw.createBrassGradient(ctx, -radius, 10, radius, 10 + height, false);
+      ctx.strokeStyle = '#2c1b09';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(-radius * 0.42, 12);
+      ctx.quadraticCurveTo(-radius * 0.52, 10 + height * 0.65, -radius, 10 + height);
+      ctx.lineTo(radius, 10 + height);
+      ctx.quadraticCurveTo(radius * 0.52, 10 + height * 0.65, radius * 0.42, 12);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Lip rim & tiny clapper
+      ctx.fillStyle = '#3b240b';
+      ctx.beginPath();
+      ctx.ellipse(0, 10 + height, radius, 2.8, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#f3d48b';
+      ctx.beginPath();
+      ctx.arc(0, 12 + height, Math.max(1.8, radius * 0.2), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    },
+
+    /**
+     * Riveted iron C-clamp gripping a workbench lip.
+     */
+    cClamp(ctx, x, y, scale) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(scale || 1, scale || 1);
+
+      ctx.strokeStyle = Draw.createSteelGradient(ctx, -14, -10, 14, 28);
+      ctx.lineWidth = 6;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(8, -12);
+      ctx.lineTo(-10, -12);
+      ctx.lineTo(-10, 24);
+      ctx.lineTo(10, 24);
+      ctx.stroke();
+
+      // Threaded brass spindle
+      ctx.fillStyle = Draw.createBrassGradient(ctx, 2, 14, 8, 42, true);
+      ctx.fillRect(3, 14, 5, 28);
+      ctx.fillStyle = '#d9ab59';
+      ctx.fillRect(-5, 38, 21, 3.8);
+      Draw.rivet(ctx, -5, 40, 2);
+      Draw.rivet(ctx, 16, 40, 2);
+      ctx.restore();
     }
   };
 
