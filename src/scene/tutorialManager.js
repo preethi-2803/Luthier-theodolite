@@ -81,6 +81,7 @@
       this.completed = false;
       this.unlockedLevel = 0; // 0..4 (maps to challenges[0..4])
       this.completedLevels = new Set();
+      this.bestRecords = {}; // { [levelIndex]: { links, completedAt } }
 
       this._loadProgress();
     }
@@ -99,6 +100,9 @@
             if (typeof idx === 'number') this.completedLevels.add(idx);
           });
         }
+        if (data.bestRecords && typeof data.bestRecords === 'object') {
+          this.bestRecords = data.bestRecords;
+        }
       } catch (_) {}
     }
 
@@ -109,7 +113,8 @@
           STORAGE_KEY,
           JSON.stringify({
             unlockedLevel: this.unlockedLevel,
-            completedLevels: Array.from(this.completedLevels)
+            completedLevels: Array.from(this.completedLevels),
+            bestRecords: this.bestRecords
           })
         );
       } catch (_) {}
@@ -190,6 +195,14 @@
         const ch = this.challenges[this.challengeIndex];
         if (ch && rig.viaducts.viaducts.length >= ch.targetLinks) {
           this.completedLevels.add(this.challengeIndex);
+          const links = rig.viaducts.viaducts.length;
+          const prev = this.bestRecords[this.challengeIndex];
+          if (!prev || links >= prev.links) {
+            this.bestRecords[this.challengeIndex] = {
+              links,
+              pressurePct: Math.round(rig.pressure * 100)
+            };
+          }
           if (this.challengeIndex + 1 < this.challenges.length) {
             this.unlockedLevel = Math.max(this.unlockedLevel, this.challengeIndex + 1);
             this._saveProgress();
