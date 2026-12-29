@@ -638,12 +638,18 @@
         const glow = s.hover || s.amp > 0.4;
 
         ctx.save();
-        if (glow) {
+        if (s.hazard) {
+          ctx.shadowColor = 'rgba(255, 92, 74, 0.9)';
+          ctx.shadowBlur = 10;
+          ctx.strokeStyle = '#ff8a75';
+        } else if (glow) {
           ctx.shadowColor = 'rgba(255, 224, 142, 0.85)';
           ctx.shadowBlur = 8;
+          ctx.strokeStyle = '#fff0c2';
+        } else {
+          ctx.strokeStyle = '#e0b76e';
         }
-        ctx.strokeStyle = glow ? '#fff0c2' : '#e0b76e';
-        ctx.lineWidth = 2.6 - i * 0.35;
+        ctx.lineWidth = (s.hazard ? 3.2 : 2.6) - i * 0.35;
         ctx.beginPath();
         ctx.moveTo(s.x, 478);
         ctx.quadraticCurveTo(s.x + vib, 519, s.x, 560);

@@ -37,13 +37,14 @@
       this.lampLevel = 1.0;
       this.lampTarget = 1.0;
 
-      // Interactive acoustic strings (G3, D4, A4, E5)
+      // Interactive acoustic strings (G3, D4, A4, E5) with dynamic tension & hazard state
       this.strings = [
-        { label: 'G', freq: 196.0, x: 589, amp: 0, phase: 0, hover: false },
-        { label: 'D', freq: 293.66, x: 623, amp: 0, phase: 0, hover: false },
-        { label: 'A', freq: 440.0, x: 657, amp: 0, phase: 0, hover: false },
-        { label: 'E', freq: 659.25, x: 691, amp: 0, phase: 0, hover: false }
+        { label: 'G', freq: 196.0, x: 589, amp: 0, phase: 0, hover: false, tension: 0.32, hazard: false },
+        { label: 'D', freq: 293.66, x: 623, amp: 0, phase: 0, hover: false, tension: 0.36, hazard: false },
+        { label: 'A', freq: 440.0, x: 657, amp: 0, phase: 0, hover: false, tension: 0.34, hazard: false },
+        { label: 'E', freq: 659.25, x: 691, amp: 0, phase: 0, hover: false, tension: 0.38, hazard: false }
       ];
+      this.activeHazards = [];
 
       // Tuning fork excitation
       this.forkEnergy = 0;
@@ -226,6 +227,13 @@
       if (!s) return;
       s.amp = 6.5;
       s.phase = 0;
+      if (s.hazard) {
+        s.tension = 0.35;
+        s.hazard = false;
+        this._announce(`Hazard Cleared · String ${s.label} Tuned`);
+      } else {
+        s.tension = Math.min(1, s.tension + 0.14);
+      }
       const tunedFreq = s.freq * (1 + this.rig.fretRatio * 0.12);
       this.resonanceEnergy = Math.min(1, this.resonanceEnergy + 0.36);
       this.ripples.push({
@@ -237,7 +245,9 @@
         color: 'rgba(245, 211, 132,'
       });
       this.audio.playPluck(tunedFreq, 0.24);
-      this._announce(`String ${s.label} · ${Math.round(tunedFreq)} Hz`);
+      if (!s.hazard) {
+        this._announce(`String ${s.label} · ${Math.round(tunedFreq)} Hz`);
+      }
     }
 
     activateHotspot(id) {
@@ -306,7 +316,9 @@
       // Smooth lamp intensity
       this.lampLevel += (this.lampTarget - this.lampLevel) * (1 - Math.exp(-dt * 4.0));
 
-      // Update vibrating strings
+      // Update vibrating strings & dynamic dissonant tension hazards
+      this.activeHazards.length = 0;
+      const pressureLoad = this.rig ? this.rig.pressure * 0.28 : 0;
       for (let i = 0; i < this.strings.length; i += 1) {
         const s = this.strings[i];
         if (s.amp > 0.02) {
@@ -314,6 +326,26 @@
           s.amp *= Math.exp(-dt * 2.15);
         } else {
           s.amp = 0;
+        }
+
+        // Dynamic tension drift + pressure coupling
+        const drift = Math.sin(this.time * (0.9 + i * 0.37) + i * 1.7) * 0.08 * dt;
+        s.tension = Math.max(0.15, Math.min(1, s.tension + drift + pressureLoad * dt * 0.25 - dt * 0.03));
+
+        if (s.tension >= 0.82) {
+          if (!s.hazard) {
+            s.hazard = true;
+            s.amp = Math.max(s.amp, 5.2);
+            this._announce(`DISSONANT HAZARD · String ${s.label} · Rapid Reposition!`);
+            // Force rapid rig repositioning away from the dissonant string
+            if (this.rig) {
+              const pushDir = s.x < 640 ? 1 : -1;
+              this.rig.setFretOffset(this.rig.targetFretOffset + pushDir * 44);
+            }
+          }
+          this.activeHazards.push(s.label);
+        } else if (s.hazard && s.tension < 0.68) {
+          s.hazard = false;
         }
       }
 
