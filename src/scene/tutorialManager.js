@@ -34,40 +34,45 @@
           title: 'Challenge 1 · Chasm Resonance',
           instruction: 'Link 2 laser viaducts across the workshop while managing active string tension.',
           targetLinks: 2,
-          pressureDifficulty: 1.35,
-          tensionRate: 1.45
+          pressureDifficulty: 1.15,
+          tensionRate: 1.15,
+          lockToleranceDeg: 3.0
         },
         {
           id: 'grand-network',
           title: 'Challenge 2 · Grand Acoustic Network',
           instruction: 'Link 3 laser viaducts under high pressure load and dissonant hazards!',
           targetLinks: 3,
-          pressureDifficulty: 1.75,
-          tensionRate: 1.9
+          pressureDifficulty: 1.35,
+          tensionRate: 1.4,
+          lockToleranceDeg: 2.7
         },
         {
           id: 'abyssal-convergence',
           title: 'Challenge 3 · Abyssal Convergence',
           instruction: 'Link 4 multi-chasm viaducts around acoustic baffles under extreme pressure!',
           targetLinks: 4,
-          pressureDifficulty: 2.15,
-          tensionRate: 2.35
+          pressureDifficulty: 1.6,
+          tensionRate: 1.7,
+          lockToleranceDeg: 2.4
         },
         {
           id: 'harmonic-masterwork',
           title: 'Challenge 4 · Harmonic Masterwork',
           instruction: 'Link 5 connected chasm viaducts while surviving peak string tension!',
           targetLinks: 5,
-          pressureDifficulty: 2.5,
-          tensionRate: 2.8
+          pressureDifficulty: 1.85,
+          tensionRate: 2.05,
+          lockToleranceDeg: 2.1
         },
         {
           id: 'grand-symphony',
           title: 'Final Level · Grand Theodolite Symphony',
           instruction: 'Link 6 complex node viaducts across chasms while surviving redline & tension hazards!',
           targetLinks: 6,
-          pressureDifficulty: 2.85,
-          tensionRate: 3.2
+          pressureDifficulty: 2.15,
+          tensionRate: 2.4,
+          lockToleranceDeg: 1.8
         }
       ];
 
@@ -138,10 +143,11 @@
         const ch = this.challenges[this.challengeIndex];
         return {
           pressureDifficulty: ch.pressureDifficulty,
-          tensionRate: ch.tensionRate
+          tensionRate: ch.tensionRate,
+          lockToleranceDeg: ch.lockToleranceDeg
         };
       }
-      return { pressureDifficulty: 1.0, tensionRate: 1.0 };
+      return { pressureDifficulty: 1.0, tensionRate: 1.0, lockToleranceDeg: 3.0 };
     }
 
     getCurrentStep() {

@@ -58,6 +58,7 @@
       // Central pressure gauge (0..1) & critical redline state
       this.pressure = 0.12;
       this.pressureDifficulty = 1.0;
+      this.lockToleranceDeg = 2.5;
       this.redlineThreshold = 0.75;
       this.overheated = false;
       this.cooldownTimer = 0;
@@ -317,7 +318,7 @@
 
       if (best) {
         const quality = Math.max(0, Math.min(1, 1 - bestError / 12));
-        const status = bestError <= 2.5 ? 'LOCKED' : bestError <= 7.5 ? 'ALIGNING' : 'SCANNING';
+        const status = bestError <= this.lockToleranceDeg ? 'LOCKED' : bestError <= 7.5 ? 'ALIGNING' : 'SCANNING';
         this.aimedTarget = best;
         this.alignment = {
           status,

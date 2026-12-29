@@ -552,6 +552,7 @@
             const diff = this.tutorial.getDifficulty();
             if (this.scene.rig) {
               this.scene.rig.pressureDifficulty = diff.pressureDifficulty;
+              this.scene.rig.lockToleranceDeg = diff.lockToleranceDeg;
               if (this.scene.rig.redlineCount >= 3) {
                 this.state.setState(this.statesEnum.LOSE);
               } else if (this.tutorial.completed) {
