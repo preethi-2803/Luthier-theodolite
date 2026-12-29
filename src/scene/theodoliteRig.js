@@ -43,9 +43,17 @@
       this.dragStartAngle = 0;
       this.hoveredPart = null; // 'scope' | 'carriage' | 'pendulum' | null
 
-      // Acoustic sight pulse
+      // Acoustic sight pulse & alignment state
       this.pulseAlpha = 0;
       this.aimedTarget = null;
+      this.alignment = {
+        status: 'SCANNING', // 'SCANNING' | 'ALIGNING' | 'LOCKED'
+        quality: 0,
+        angleErrorDeg: 180,
+        targetAngleDeg: 0,
+        node: null
+      };
+      this._lastLockedId = null;
 
       // Resonant workshop targets for transit scope sighting
       this.sightTargets = [
@@ -232,26 +240,60 @@
     _updateSightTarget() {
       const ox = this.carriageX;
       const oy = this.ringCy;
-      const dirX = Math.cos(this.aimAngle);
-      const dirY = Math.sin(this.aimAngle);
 
       let best = null;
-      let bestDist = Infinity;
+      let bestError = Infinity;
+      let bestTargetAngle = 0;
 
       for (let i = 0; i < this.sightTargets.length; i += 1) {
         const t = this.sightTargets[i];
         const vx = t.x - ox;
         const vy = t.y - oy;
-        const proj = vx * dirX + vy * dirY;
-        if (proj <= 40) continue; // Only targets in front of the objective lens
-        const perp = Math.abs(vx * -dirY + vy * dirX);
-        if (perp <= t.r && proj < bestDist) {
+        const targetAngle = Math.atan2(vy, vx);
+        // Shortest signed angular difference
+        let diff = targetAngle - this.aimAngle;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        const absDeg = (Math.abs(diff) * 180) / Math.PI;
+
+        if (absDeg <= 12 && absDeg < bestError) {
           best = t;
-          bestDist = proj;
+          bestError = absDeg;
+          bestTargetAngle = (targetAngle * 180) / Math.PI;
         }
       }
 
-      this.aimedTarget = best;
+      if (best) {
+        const quality = Math.max(0, Math.min(1, 1 - bestError / 12));
+        const status = bestError <= 2.5 ? 'LOCKED' : bestError <= 7.5 ? 'ALIGNING' : 'SCANNING';
+        this.aimedTarget = best;
+        this.alignment = {
+          status,
+          quality,
+          angleErrorDeg: Number(bestError.toFixed(1)),
+          targetAngleDeg: Number(bestTargetAngle.toFixed(1)),
+          node: best
+        };
+
+        if (status === 'LOCKED' && this._lastLockedId !== best.id) {
+          this._lastLockedId = best.id;
+          this.events.emit('rig:announce', {
+            label: `Node Locked · ${best.label} (${this.aimDegrees}°)`
+          });
+        } else if (status !== 'LOCKED') {
+          this._lastLockedId = null;
+        }
+      } else {
+        this.aimedTarget = null;
+        this._lastLockedId = null;
+        this.alignment = {
+          status: 'SCANNING',
+          quality: 0,
+          angleErrorDeg: 180,
+          targetAngleDeg: 0,
+          node: null
+        };
+      }
     }
 
     render(ctx, sprucePattern, time, resonanceEnergy, strings) {
@@ -576,6 +618,8 @@
       const dirY = Math.sin(this.aimAngle);
       const startX = ox + dirX * 116;
       const startY = oy + dirY * 116;
+      const isLocked = this.alignment.status === 'LOCKED';
+      const isAligning = this.alignment.status === 'ALIGNING';
       const maxLen = this.aimedTarget
         ? Math.hypot(this.aimedTarget.x - ox, this.aimedTarget.y - oy)
         : 620;
@@ -583,38 +627,82 @@
       const endY = oy + dirY * maxLen;
 
       ctx.save();
-      const beamAlpha = 0.16 + this.pulseAlpha * 0.45 + (this.aimedTarget ? 0.1 : 0);
+      const beamAlpha = (isLocked ? 0.42 : isAligning ? 0.26 : 0.14) + this.pulseAlpha * 0.4;
+      const beamColor = isLocked ? '123, 230, 210' : isAligning ? '245, 206, 118' : '123, 230, 210';
       const grad = ctx.createLinearGradient(startX, startY, endX, endY);
-      grad.addColorStop(0, `rgba(123, 230, 210, ${beamAlpha.toFixed(3)})`);
-      grad.addColorStop(1, 'rgba(123, 230, 210, 0.02)');
+      grad.addColorStop(0, `rgba(${beamColor}, ${beamAlpha.toFixed(3)})`);
+      grad.addColorStop(1, `rgba(${beamColor}, 0.03)`);
       ctx.strokeStyle = grad;
-      ctx.lineWidth = 1.5 + this.pulseAlpha * 2.2;
-      ctx.setLineDash([6, 6]);
+      ctx.lineWidth = (isLocked ? 2.2 : 1.5) + this.pulseAlpha * 2.0;
+      if (!isLocked) ctx.setLineDash([6, 6]);
       ctx.beginPath();
       ctx.moveTo(startX, startY);
       ctx.lineTo(endX, endY);
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // Target lock reticle
+      // Node alignment reticle & angular error arc
       if (this.aimedTarget) {
         const t = this.aimedTarget;
-        ctx.strokeStyle = `rgba(123, 230, 210, ${(0.55 + this.pulseAlpha * 0.4).toFixed(3)})`;
-        ctx.lineWidth = 1.6;
+        const ringColor = isLocked
+          ? `rgba(123, 230, 210, ${(0.75 + this.pulseAlpha * 0.25).toFixed(3)})`
+          : 'rgba(245, 206, 118, 0.65)';
+        ctx.strokeStyle = ringColor;
+        ctx.lineWidth = isLocked ? 2 : 1.5;
         ctx.beginPath();
-        ctx.arc(t.x, t.y, 20, 0, Math.PI * 2);
+        ctx.arc(t.x, t.y, 22, 0, Math.PI * 2);
         ctx.stroke();
+
+        // Alignment quality arc
+        ctx.strokeStyle = '#fff0c2';
+        ctx.lineWidth = 2.4;
         ctx.beginPath();
-        ctx.moveTo(t.x - 27, t.y);
-        ctx.lineTo(t.x - 14, t.y);
-        ctx.moveTo(t.x + 14, t.y);
-        ctx.lineTo(t.x + 27, t.y);
-        ctx.moveTo(t.x, t.y - 27);
-        ctx.lineTo(t.x, t.y - 14);
-        ctx.moveTo(t.x, t.y + 14);
-        ctx.lineTo(t.x, t.y + 27);
+        ctx.arc(t.x, t.y, 27, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * this.alignment.quality);
         ctx.stroke();
+
+        // Crosshairs
+        ctx.strokeStyle = ringColor;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(t.x - 30, t.y);
+        ctx.lineTo(t.x - 15, t.y);
+        ctx.moveTo(t.x + 15, t.y);
+        ctx.lineTo(t.x + 30, t.y);
+        ctx.moveTo(t.x, t.y - 30);
+        ctx.lineTo(t.x, t.y - 15);
+        ctx.moveTo(t.x, t.y + 15);
+        ctx.lineTo(t.x, t.y + 30);
+        ctx.stroke();
+
+        // Angular delta readout
+        ctx.font = '600 11px Consolas, "Courier New", monospace';
+        ctx.fillStyle = isLocked ? '#9bf0df' : '#f5d892';
+        ctx.textAlign = 'center';
+        ctx.fillText(`Δ ${this.alignment.angleErrorDeg}°`, t.x, t.y + 42);
       }
+
+      // Diegetic alignment telemetry pill
+      const pct = Math.round(this.alignment.quality * 100);
+      const nodeText = this.aimedTarget
+        ? `${this.alignment.status}: ${this.aimedTarget.label} (${pct}%)`
+        : 'SCANNING';
+      const readout = `SCOPE ${this.aimDegrees}°  |  FRET ${Math.round(this.fretOffset)} px  |  ${nodeText}`;
+
+      ctx.font = '600 12px Consolas, "Courier New", monospace';
+      const rw = ctx.measureText(readout).width + 28;
+      const rx = 640 - rw * 0.5;
+      const ry = 54;
+      ctx.fillStyle = 'rgba(20, 14, 10, 0.78)';
+      this.compat.roundedRectPath(ctx, rx, ry, rw, 26, 13);
+      ctx.fill();
+      ctx.strokeStyle = isLocked ? 'rgba(123, 230, 210, 0.72)' : 'rgba(216, 171, 91, 0.52)';
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+
+      ctx.fillStyle = isLocked ? '#9bf0df' : '#f3e1bd';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(readout, 640, ry + 13.5);
       ctx.restore();
     }
   }
