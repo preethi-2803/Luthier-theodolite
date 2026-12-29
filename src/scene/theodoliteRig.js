@@ -123,7 +123,7 @@
         this.redlineCount += 1;
         this.dragMode = null;
         this.viaducts.pendingNode = null;
-        this.audio.playBrassClick();
+        this.audio.playPressureWarning();
         this.events.emit('rig:announce', { label: 'CRITICAL REDLINE · Steam Venting!' });
       }
     }

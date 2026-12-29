@@ -145,7 +145,7 @@
       });
       const fromLabel = this.pendingNode.label;
       this.pendingNode = null;
-      this.audio.playFork(523.25);
+      this.audio.playLaserViaduct();
       this.events.emit('rig:announce', { label: `Viaduct Linked · ${fromLabel} ↔ ${node.label}` });
       return { action: 'connected' };
     }
