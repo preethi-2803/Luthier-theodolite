@@ -140,7 +140,8 @@
       this.viaducts.push({
         from: this.pendingNode,
         to: node,
-        pulse: 1.0
+        pulse: 1.0,
+        buildProgress: 0
       });
       const fromLabel = this.pendingNode.label;
       this.pendingNode = null;
@@ -152,6 +153,9 @@
     update(dt) {
       for (let i = 0; i < this.viaducts.length; i += 1) {
         const v = this.viaducts[i];
+        if (v.buildProgress < 1) {
+          v.buildProgress = Math.min(1, v.buildProgress + dt * 4.5);
+        }
         if (v.pulse > 0) {
           v.pulse = Math.max(0, v.pulse - dt * 1.4);
         }
@@ -167,10 +171,13 @@
     render(ctx, time) {
       ctx.save();
 
-      // 1. Render constructed straight laser viaducts
+      // 1. Render constructed straight laser viaducts with animated construction sweep
       for (let i = 0; i < this.viaducts.length; i += 1) {
         const v = this.viaducts[i];
         const { from, to, pulse } = v;
+        const prog = v.buildProgress !== undefined ? v.buildProgress : 1;
+        const curX = from.x + (to.x - from.x) * prog;
+        const curY = from.y + (to.y - from.y) * prog;
         const shimmer = 0.72 + Math.sin(time * 4.5 + i) * 0.14 + pulse * 0.25;
 
         // Outer teal-gold laser glow
@@ -179,7 +186,7 @@
         ctx.lineCap = 'round';
         ctx.beginPath();
         ctx.moveTo(from.x, from.y);
-        ctx.lineTo(to.x, to.y);
+        ctx.lineTo(curX, curY);
         ctx.stroke();
 
         // Crisp inner laser core
@@ -187,7 +194,7 @@
         ctx.lineWidth = 2.2;
         ctx.beginPath();
         ctx.moveTo(from.x, from.y);
-        ctx.lineTo(to.x, to.y);
+        ctx.lineTo(curX, curY);
         ctx.stroke();
 
         // Endpoint brass anchor rings
