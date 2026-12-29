@@ -38,9 +38,17 @@
               <i></i>
               <span></span>
             </div>
-            <button id="btn-enter" class="brass-btn brass-btn-primary" type="button">
-              Enter Workshop
-            </button>
+            <div class="title-actions">
+              <button id="btn-enter" class="brass-btn brass-btn-primary" type="button">
+                Play
+              </button>
+              <button id="btn-title-levels" class="brass-btn" type="button">
+                Levels
+              </button>
+              <button id="btn-how-to-play" class="brass-btn" type="button">
+                How to Play
+              </button>
+            </div>
           </div>
         </section>
 
@@ -130,7 +138,20 @@
           </div>
         </section>
 
-        <!-- LEVEL SELECT MENU -->
+        <!-- HOW TO PLAY MODAL -->
+        <section id="how-to-play-overlay" class="overlay overlay-pause" hidden role="dialog" aria-modal="true" aria-labelledby="howto-heading">
+          <div class="pause-card level-select-card">
+            <p class="title-kicker">Atelier Field Manual</p>
+            <h2 id="howto-heading" class="pause-title">How to Play</h2>
+            <ul class="howto-list">
+              <li><strong>Aim &amp; Rotate:</strong> Drag the transit scope or press <code>W/S</code>, <code>Q/E</code>, or <code>↑/↓</code> (hold <code>Shift</code> for fine precision).</li>
+              <li><strong>Reposition Rig:</strong> Drag the fret carriage or press <code>A/D</code> / <code>←/→</code>.</li>
+              <li><strong>Link Viaducts:</strong> Lock onto a node and press <code>SPACE</code> to anchor, then lock a second node and press <code>SPACE</code> to link.</li>
+              <li><strong>Manage Hazards:</strong> Watch the central pressure gauge (<code>REDLINE</code>) and pluck dissonant strings (<code>1–4</code> or click) to relieve tension.</li>
+            </ul>
+            <button id="btn-close-howto" class="brass-btn brass-btn-primary" type="button">Back</button>
+          </div>
+        </section>
         <section id="level-select-overlay" class="overlay overlay-pause" hidden role="dialog" aria-modal="true" aria-labelledby="level-select-heading">
           <div class="pause-card level-select-card">
             <p class="title-kicker">Atelier Challenges</p>

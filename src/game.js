@@ -42,8 +42,12 @@
       this.btnMute = document.getElementById('btn-mute');
       this.btnDebug = document.getElementById('btn-debug');
       this.btnLevels = document.getElementById('btn-levels');
+      this.btnTitleLevels = document.getElementById('btn-title-levels');
       this.btnCloseLevels = document.getElementById('btn-close-levels');
+      this.btnHowToPlay = document.getElementById('btn-how-to-play');
+      this.btnCloseHowTo = document.getElementById('btn-close-howto');
       this.levelSelectOverlay = document.getElementById('level-select-overlay');
+      this.howToPlayOverlay = document.getElementById('how-to-play-overlay');
       this.levelList = document.getElementById('level-list');
 
       this.hudPressureFill = document.getElementById('hud-pressure-fill');
@@ -314,10 +318,29 @@
         });
       }
 
-      if (this.btnLevels) {
-        this.btnLevels.addEventListener('click', () => {
-          this._renderLevelSelect();
-          if (this.levelSelectOverlay) this.levelSelectOverlay.hidden = false;
+      [this.btnLevels, this.btnTitleLevels].forEach((btn) => {
+        if (btn) {
+          btn.addEventListener('click', () => {
+            this.audio.unlock();
+            this.audio.playBrassClick();
+            this._renderLevelSelect();
+            if (this.levelSelectOverlay) this.levelSelectOverlay.hidden = false;
+          });
+        }
+      });
+
+      if (this.btnHowToPlay) {
+        this.btnHowToPlay.addEventListener('click', () => {
+          this.audio.unlock();
+          this.audio.playBrassClick();
+          if (this.howToPlayOverlay) this.howToPlayOverlay.hidden = false;
+        });
+      }
+
+      if (this.btnCloseHowTo) {
+        this.btnCloseHowTo.addEventListener('click', () => {
+          this.audio.playBrassClick();
+          if (this.howToPlayOverlay) this.howToPlayOverlay.hidden = true;
         });
       }
 
