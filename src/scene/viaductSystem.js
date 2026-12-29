@@ -21,7 +21,8 @@
       this.obstacles = [
         { id: 'theodolite-ring', label: 'Theodolite Ring', x: 640, y: 328, r: 96 },
         { id: 'theodolite-plinth', label: 'Soundboard Plinth', x: 640, y: 505, r: 78 },
-        { id: 'baffle-left', label: 'Left Acoustic Baffle', x: 468, y: 245, r: 28 }
+        { id: 'baffle-left', label: 'Left Acoustic Baffle', x: 468, y: 245, r: 28 },
+        { id: 'baffle-right', label: 'Right Acoustic Baffle', x: 840, y: 345, r: 22 }
       ];
     }
 

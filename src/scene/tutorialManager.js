@@ -45,6 +45,14 @@
           targetLinks: 3,
           pressureDifficulty: 1.75,
           tensionRate: 1.9
+        },
+        {
+          id: 'abyssal-convergence',
+          title: 'Challenge 3 · Abyssal Convergence',
+          instruction: 'Link 4 multi-chasm viaducts around acoustic baffles under extreme pressure!',
+          targetLinks: 4,
+          pressureDifficulty: 2.15,
+          tensionRate: 2.35
         }
       ];
 
