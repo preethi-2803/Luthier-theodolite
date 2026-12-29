@@ -23,6 +23,8 @@
       this.loadingText = document.getElementById('loading-status');
       this.titleOverlay = document.getElementById('title-overlay');
       this.pauseOverlay = document.getElementById('pause-overlay');
+      this.winOverlay = document.getElementById('win-overlay');
+      this.loseOverlay = document.getElementById('lose-overlay');
       this.workshopHud = document.getElementById('workshop-hud');
       this.stateBadge = document.getElementById('state-badge');
       this.errorOverlay = document.getElementById('error-overlay');
@@ -31,7 +33,12 @@
       this.btnEnter = document.getElementById('btn-enter');
       this.btnPause = document.getElementById('btn-pause');
       this.btnResume = document.getElementById('btn-resume');
+      this.btnRestart = document.getElementById('btn-restart');
       this.btnTitle = document.getElementById('btn-title');
+      this.btnWinRestart = document.getElementById('btn-win-restart');
+      this.btnWinTitle = document.getElementById('btn-win-title');
+      this.btnLoseRestart = document.getElementById('btn-lose-restart');
+      this.btnLoseTitle = document.getElementById('btn-lose-title');
       this.btnMute = document.getElementById('btn-mute');
       this.btnDebug = document.getElementById('btn-debug');
       this.btnLevels = document.getElementById('btn-levels');
@@ -182,20 +189,33 @@
           this.input.setCursor('default');
           this._syncOverlays(S.PAUSED);
         },
-        update: () => {
-          // Intentionally frozen simulation while paused
-        },
+        update: () => {},
         render: (ctx, viewport) => {
           this.scene.render(ctx, viewport, S.PAUSED);
           ctx.save();
           ctx.fillStyle = 'rgba(14, 10, 8, 0.58)';
-          ctx.fillRect(
-            viewport.visibleLeft,
-            viewport.visibleTop,
-            viewport.visibleWidth,
-            viewport.visibleHeight
-          );
+          ctx.fillRect(viewport.visibleLeft, viewport.visibleTop, viewport.visibleWidth, viewport.visibleHeight);
           ctx.restore();
+        }
+      });
+
+      this.state.register(S.WIN, {
+        onEnter: () => {
+          this.input.setCursor('default');
+          this._syncOverlays(S.WIN);
+        },
+        render: (ctx, viewport) => {
+          this.scene.render(ctx, viewport, S.WIN);
+        }
+      });
+
+      this.state.register(S.LOSE, {
+        onEnter: () => {
+          this.input.setCursor('default');
+          this._syncOverlays(S.LOSE);
+        },
+        render: (ctx, viewport) => {
+          this.scene.render(ctx, viewport, S.LOSE);
         }
       });
     }
@@ -226,6 +246,8 @@
       if (this.loadingOverlay) this.loadingOverlay.hidden = stateName !== S.LOADING;
       if (this.titleOverlay) this.titleOverlay.hidden = stateName !== S.TITLE;
       if (this.pauseOverlay) this.pauseOverlay.hidden = stateName !== S.PAUSED;
+      if (this.winOverlay) this.winOverlay.hidden = stateName !== S.WIN;
+      if (this.loseOverlay) this.loseOverlay.hidden = stateName !== S.LOSE;
       if (this.workshopHud) this.workshopHud.hidden = stateName !== S.WORKSHOP && stateName !== S.PAUSED;
       if (this.tutorialBanner) this.tutorialBanner.hidden = stateName !== S.WORKSHOP;
       if (this.stateBadge) this.stateBadge.textContent = stateName;
@@ -263,13 +285,19 @@
         });
       }
 
-      if (this.btnTitle) {
-        this.btnTitle.addEventListener('click', () => {
-          this.audio.unlock();
-          this.audio.playBrassClick();
-          this.state.setState(S.TITLE);
-        });
-      }
+      [this.btnRestart, this.btnWinRestart, this.btnLoseRestart].forEach((btn) => {
+        if (btn) btn.addEventListener('click', () => this.restartWorkshop());
+      });
+
+      [this.btnTitle, this.btnWinTitle, this.btnLoseTitle].forEach((btn) => {
+        if (btn) {
+          btn.addEventListener('click', () => {
+            this.audio.unlock();
+            this.audio.playBrassClick();
+            this.state.setState(S.TITLE);
+          });
+        }
+      });
 
       if (this.btnMute) {
         this.btnMute.addEventListener('click', () => {
@@ -403,6 +431,20 @@
       }
     }
 
+    restartWorkshop() {
+      this.audio.unlock();
+      this.audio.playBrassClick();
+      this.tutorial.reset();
+      if (this.scene && this.scene.rig) {
+        this.scene.rig.reset();
+        this.scene.rig.viaducts.clear();
+        this.scene.rig.pressure = 0.12;
+        this.scene.rig.overheated = false;
+        this.scene.rig.redlineCount = 0;
+      }
+      this.state.setState(this.statesEnum.WORKSHOP);
+    }
+
     togglePause() {
       const S = this.statesEnum;
       if (this.state.currentName === S.WORKSHOP) {
@@ -437,7 +479,14 @@
           if (this.state.currentName === this.statesEnum.WORKSHOP) {
             this.tutorial.update(this.scene.rig);
             const diff = this.tutorial.getDifficulty();
-            if (this.scene.rig) this.scene.rig.pressureDifficulty = diff.pressureDifficulty;
+            if (this.scene.rig) {
+              this.scene.rig.pressureDifficulty = diff.pressureDifficulty;
+              if (this.scene.rig.redlineCount >= 3) {
+                this.state.setState(this.statesEnum.LOSE);
+              } else if (this.tutorial.completed) {
+                this.state.setState(this.statesEnum.WIN);
+              }
+            }
             this.scene.tensionRate = diff.tensionRate;
             this._updateHudTelemetry();
           }

@@ -100,7 +100,32 @@
             <h2 id="pause-heading" class="pause-title">Workshop Paused</h2>
             <div class="pause-actions">
               <button id="btn-resume" class="brass-btn brass-btn-primary" type="button">Resume</button>
+              <button id="btn-restart" class="brass-btn" type="button">Restart</button>
               <button id="btn-title" class="brass-btn" type="button">Title Screen</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- WIN STATE -->
+        <section id="win-overlay" class="overlay overlay-pause" hidden role="dialog" aria-modal="true" aria-labelledby="win-heading">
+          <div class="pause-card">
+            <p class="title-kicker">Harmonic Mastery</p>
+            <h2 id="win-heading" class="pause-title">Atelier Mastered</h2>
+            <div class="pause-actions">
+              <button id="btn-win-restart" class="brass-btn brass-btn-primary" type="button">Play Again</button>
+              <button id="btn-win-title" class="brass-btn" type="button">Title Screen</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- LOSE STATE -->
+        <section id="lose-overlay" class="overlay overlay-pause" hidden role="dialog" aria-modal="true" aria-labelledby="lose-heading">
+          <div class="pause-card">
+            <p class="title-kicker">Critical Overload</p>
+            <h2 id="lose-heading" class="pause-title">Pressure Rupture</h2>
+            <div class="pause-actions">
+              <button id="btn-lose-restart" class="brass-btn brass-btn-primary" type="button">Instant Restart</button>
+              <button id="btn-lose-title" class="brass-btn" type="button">Title Screen</button>
             </div>
           </div>
         </section>

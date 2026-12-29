@@ -8,7 +8,9 @@
     LOADING: 'LOADING',
     TITLE: 'TITLE',
     WORKSHOP: 'WORKSHOP',
-    PAUSED: 'PAUSED'
+    PAUSED: 'PAUSED',
+    WIN: 'WIN',
+    LOSE: 'LOSE'
   });
 
   LG.CONFIG = Object.freeze({
