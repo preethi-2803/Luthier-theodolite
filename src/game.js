@@ -43,8 +43,12 @@
       this.hudProgressVal = document.getElementById('hud-progress-val');
       this.hudAlignDot = document.getElementById('hud-align-dot');
       this.hudAlignText = document.getElementById('hud-align-text');
+      this.tutorialBanner = document.getElementById('tutorial-banner');
+      this.tutorialTitle = document.getElementById('tutorial-title');
+      this.tutorialText = document.getElementById('tutorial-text');
 
       this.events = new LG.EventBus();
+      this.tutorial = new LG.TutorialManager(this.events);
       this.audio = new LG.AudioEngine(this.capabilities, this.events);
       this.assets = new LG.AssetManager(this.config, this.compat);
       this.state = new LG.StateManager(this.events);
@@ -219,6 +223,7 @@
       if (this.titleOverlay) this.titleOverlay.hidden = stateName !== S.TITLE;
       if (this.pauseOverlay) this.pauseOverlay.hidden = stateName !== S.PAUSED;
       if (this.workshopHud) this.workshopHud.hidden = stateName !== S.WORKSHOP && stateName !== S.PAUSED;
+      if (this.tutorialBanner) this.tutorialBanner.hidden = stateName !== S.WORKSHOP;
       if (this.stateBadge) this.stateBadge.textContent = stateName;
       if (this.btnPause) {
         this.btnPause.setAttribute('aria-pressed', stateName === S.PAUSED ? 'true' : 'false');
@@ -413,6 +418,7 @@
         try {
           this.state.update(dt, this);
           if (this.state.currentName === this.statesEnum.WORKSHOP) {
+            this.tutorial.update(this.scene.rig);
             this._updateHudTelemetry();
           }
           const ctx = this.viewport.beginFrame();
@@ -479,6 +485,10 @@
           ? `${rig.alignment.status}: ${rig.alignment.node.label}`
           : rig.alignment.status;
       }
+
+      const step = this.tutorial.getCurrentStep();
+      if (this.tutorialTitle) this.tutorialTitle.textContent = step.title;
+      if (this.tutorialText) this.tutorialText.textContent = step.instruction;
     }
 
     _renderDebugHud(ctx, viewport) {

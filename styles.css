@@ -390,6 +390,36 @@ body {
   box-shadow: 0 0 10px rgba(123, 230, 210, 0.9);
 }
 
+.tutorial-banner {
+  align-self: center;
+  margin-top: auto;
+  margin-bottom: 1rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.55rem 1.2rem;
+  border-radius: 8px;
+  background: rgba(20, 14, 10, 0.86);
+  border: 1px solid rgba(123, 230, 210, 0.45);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  text-align: center;
+  pointer-events: none;
+}
+
+.tutorial-title {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--teal-accent);
+}
+
+.tutorial-text {
+  font-size: 0.84rem;
+  color: var(--text-ivory);
+}
+
 /* Pause / Error card */
 .overlay-pause,
 .overlay-error {
