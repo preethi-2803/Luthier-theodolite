@@ -55,6 +55,13 @@
       };
       this._lastLockedId = null;
 
+      // Central pressure gauge (0..1) & critical redline state
+      this.pressure = 0.12;
+      this.redlineThreshold = 0.75;
+      this.overheated = false;
+      this.cooldownTimer = 0;
+      this.redlineCount = 0;
+
       // Resonant workshop targets for transit scope sighting
       this.sightTargets = [
         { id: 'pipes', label: 'Resonator Organ Pipes', x: 640, y: 145, r: 68 },
@@ -89,7 +96,12 @@
     }
 
     fireSightPulse() {
+      if (this.overheated) {
+        this.events.emit('rig:announce', { label: 'OVERHEATED · Venting Pressure' });
+        return { action: 'overheated' };
+      }
       this.pulseAlpha = 1;
+      this.addPressure(0.14);
       if (this.alignment.status === 'LOCKED' && this.alignment.node) {
         return this.viaducts.activateNode(this.alignment.node);
       }
@@ -98,6 +110,21 @@
         label: `Transit Sight · ${this.aimDegrees}° · Fret ${Math.round(this.fretOffset)}`
       });
       return { action: 'pulse' };
+    }
+
+    addPressure(amount) {
+      if (this.overheated) return;
+      this.pressure = Math.min(1.05, Math.max(0, this.pressure + amount));
+      if (this.pressure >= 1.0) {
+        this.pressure = 1.0;
+        this.overheated = true;
+        this.cooldownTimer = 1.8;
+        this.redlineCount += 1;
+        this.dragMode = null;
+        this.viaducts.pendingNode = null;
+        this.audio.playBrassClick();
+        this.events.emit('rig:announce', { label: 'CRITICAL REDLINE · Steam Venting!' });
+      }
     }
 
     nudgePendulum() {
@@ -198,24 +225,45 @@
     }
 
     update(dt, input, time) {
-      // Continuous keyboard aiming & repositioning
-      if (input) {
+      let operating = this.dragMode === 'aim' || this.dragMode === 'fret';
+
+      // Continuous keyboard aiming & repositioning (locked out during redline venting)
+      if (input && !this.overheated) {
         const fine = input.isKeyDown('ShiftLeft') || input.isKeyDown('ShiftRight') ? 0.28 : 1;
         const fretSpeed = 115 * fine;
         const aimSpeed = 1.45 * fine;
 
         if (input.isKeyDown('KeyA') || input.isKeyDown('ArrowLeft')) {
           this.setFretOffset(this.targetFretOffset - fretSpeed * dt);
+          operating = true;
         }
         if (input.isKeyDown('KeyD') || input.isKeyDown('ArrowRight')) {
           this.setFretOffset(this.targetFretOffset + fretSpeed * dt);
+          operating = true;
         }
         if (input.isKeyDown('KeyW') || input.isKeyDown('ArrowUp') || input.isKeyDown('KeyQ')) {
           this.setAimAngle(this.targetAimAngle - aimSpeed * dt);
+          operating = true;
         }
         if (input.isKeyDown('KeyS') || input.isKeyDown('ArrowDown') || input.isKeyDown('KeyE')) {
           this.setAimAngle(this.targetAimAngle + aimSpeed * dt);
+          operating = true;
         }
+      }
+
+      // Pressure dynamics: build during operation/viaduct load, vent when idle or overheated
+      if (this.overheated) {
+        this.cooldownTimer = Math.max(0, this.cooldownTimer - dt);
+        this.pressure = Math.max(0.22, this.pressure - dt * 0.44);
+        if (this.cooldownTimer <= 0) {
+          this.overheated = false;
+          this.events.emit('rig:announce', { label: 'Pressure Stabilized · Rig Ready' });
+        }
+      } else if (operating) {
+        this.addPressure(dt * 0.34);
+      } else {
+        const bleed = Math.max(0.02, 0.09 - this.viaducts.viaducts.length * 0.015);
+        this.pressure = Math.max(0.08, this.pressure - dt * bleed);
       }
 
       // Smooth frame-rate-independent damping
@@ -511,6 +559,7 @@
       // 9. Collimated Transit Scope Sighting Beam & Target Reticle
       this.viaducts.render(ctx, time);
       this._renderSightBeam(ctx, cx, ringCy);
+      this._renderCentralPressureGauge(ctx, baseX, 178, time);
 
       // 10. Rotating Optical Transit Scope Barrel
       ctx.save();
@@ -707,6 +756,35 @@
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(readout, 640, ry + 13.5);
+      ctx.restore();
+    }
+
+    _renderCentralPressureGauge(ctx, gx, gy, time) {
+      const inWarning = this.pressure >= this.redlineThreshold || this.overheated;
+      const jitter = inWarning ? Math.sin(time * 34) * 0.06 : Math.sin(time * 2.5) * 0.015;
+      const needleAngle = Math.PI * 0.75 + this.pressure * Math.PI * 1.5 + jitter;
+
+      ctx.save();
+      if (inWarning) {
+        const pulse = 0.35 + Math.sin(time * 12) * 0.18;
+        const glow = ctx.createRadialGradient(gx, gy, 10, gx, gy, 54);
+        glow.addColorStop(0, `rgba(235, 78, 56, ${pulse.toFixed(3)})`);
+        glow.addColorStop(1, 'rgba(235, 78, 56, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(gx, gy, 54, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      Draw.gauge(ctx, gx, gy, 25, needleAngle);
+
+      const psi = Math.round(this.pressure * 100);
+      const label = this.overheated ? 'VENTING!' : inWarning ? `REDLINE ${psi}%` : `${psi} PSI`;
+      ctx.font = '700 10px Consolas, "Courier New", monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = this.overheated || inWarning ? '#ff9d8c' : '#e7d6b3';
+      ctx.fillText(label, gx, gy + 36);
       ctx.restore();
     }
   }
