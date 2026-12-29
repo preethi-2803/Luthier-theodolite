@@ -72,6 +72,9 @@
             </div>
           </div>
           <nav class="hud-group hud-controls" aria-label="Workshop controls">
+            <button id="btn-levels" class="brass-btn hud-btn" type="button">
+              Levels
+            </button>
             <button id="btn-mute" class="brass-btn hud-btn" type="button" aria-pressed="false">
               Sound: On
             </button>
@@ -99,6 +102,16 @@
               <button id="btn-resume" class="brass-btn brass-btn-primary" type="button">Resume</button>
               <button id="btn-title" class="brass-btn" type="button">Title Screen</button>
             </div>
+          </div>
+        </section>
+
+        <!-- LEVEL SELECT MENU -->
+        <section id="level-select-overlay" class="overlay overlay-pause" hidden role="dialog" aria-modal="true" aria-labelledby="level-select-heading">
+          <div class="pause-card level-select-card">
+            <p class="title-kicker">Atelier Challenges</p>
+            <h2 id="level-select-heading" class="pause-title">Select Level</h2>
+            <div id="level-list" class="level-list"></div>
+            <button id="btn-close-levels" class="brass-btn" type="button">Close</button>
           </div>
         </section>
 

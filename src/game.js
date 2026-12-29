@@ -34,6 +34,10 @@
       this.btnTitle = document.getElementById('btn-title');
       this.btnMute = document.getElementById('btn-mute');
       this.btnDebug = document.getElementById('btn-debug');
+      this.btnLevels = document.getElementById('btn-levels');
+      this.btnCloseLevels = document.getElementById('btn-close-levels');
+      this.levelSelectOverlay = document.getElementById('level-select-overlay');
+      this.levelList = document.getElementById('level-list');
 
       this.hudPressureFill = document.getElementById('hud-pressure-fill');
       this.hudPressureVal = document.getElementById('hud-pressure-val');
@@ -282,6 +286,19 @@
         });
       }
 
+      if (this.btnLevels) {
+        this.btnLevels.addEventListener('click', () => {
+          this._renderLevelSelect();
+          if (this.levelSelectOverlay) this.levelSelectOverlay.hidden = false;
+        });
+      }
+
+      if (this.btnCloseLevels) {
+        this.btnCloseLevels.addEventListener('click', () => {
+          if (this.levelSelectOverlay) this.levelSelectOverlay.hidden = true;
+        });
+      }
+
       // Canvas interaction forwarding
       this.events.on('input:down', (pt) => {
         if (this.state.currentName === S.WORKSHOP) {
@@ -442,6 +459,26 @@
       };
 
       this.rafId = this.compat.raf(tick);
+    }
+
+    _renderLevelSelect() {
+      if (!this.levelList) return;
+      this.levelList.innerHTML = '';
+      this.tutorial.challenges.forEach((ch, idx) => {
+        const unlocked = this.tutorial.isLevelUnlocked(idx);
+        const done = this.tutorial.completedLevels.has(idx);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'brass-btn level-item';
+        btn.disabled = !unlocked;
+        btn.textContent = `${ch.title} — ${done ? 'Completed' : unlocked ? 'Unlocked' : 'Locked'}`;
+        btn.addEventListener('click', () => {
+          if (this.tutorial.selectLevel(idx, this.scene && this.scene.rig)) {
+            if (this.levelSelectOverlay) this.levelSelectOverlay.hidden = true;
+          }
+        });
+        this.levelList.appendChild(btn);
+      });
     }
 
     _updateHudTelemetry() {

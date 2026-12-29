@@ -2,11 +2,10 @@
   'use strict';
 
   const LG = (global.LuthierGame = global.LuthierGame || {});
+  const STORAGE_KEY = 'luthier_theodolite_progress_v1';
 
   /**
-   * Guided Tutorial & Multi-Node Workshop Challenge Progression.
-   * Escalates required viaduct links, pressure buildup difficulty, and
-   * active string tension rate across levels.
+   * Guided Tutorial, 5-Level Challenge Progression, Unlocking & Save Persistence.
    */
   class TutorialManager {
     constructor(events) {
@@ -73,8 +72,59 @@
       ];
 
       this.stepIndex = 0;
-      this.challengeIndex = -1; // -1 = tutorial, 0+ = multi-node challenges
+      this.challengeIndex = -1;
       this.completed = false;
+      this.unlockedLevel = 0; // 0..4 (maps to challenges[0..4])
+      this.completedLevels = new Set();
+
+      this._loadProgress();
+    }
+
+    _loadProgress() {
+      try {
+        if (typeof global.localStorage === 'undefined') return;
+        const raw = global.localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        if (typeof data.unlockedLevel === 'number') {
+          this.unlockedLevel = Math.max(0, Math.min(this.challenges.length - 1, data.unlockedLevel));
+        }
+        if (Array.isArray(data.completedLevels)) {
+          data.completedLevels.forEach((idx) => {
+            if (typeof idx === 'number') this.completedLevels.add(idx);
+          });
+        }
+      } catch (_) {}
+    }
+
+    _saveProgress() {
+      try {
+        if (typeof global.localStorage === 'undefined') return;
+        global.localStorage.setItem(
+          STORAGE_KEY,
+          JSON.stringify({
+            unlockedLevel: this.unlockedLevel,
+            completedLevels: Array.from(this.completedLevels)
+          })
+        );
+      } catch (_) {}
+    }
+
+    isLevelUnlocked(index) {
+      return index >= 0 && index < this.challenges.length && index <= this.unlockedLevel;
+    }
+
+    selectLevel(index, rig) {
+      if (!this.isLevelUnlocked(index)) return false;
+      this.challengeIndex = index;
+      this.completed = false;
+      if (rig) {
+        rig.viaducts.clear();
+        rig.pressure = 0.12;
+        rig.overheated = false;
+      }
+      this.events.emit('level:selected', { index, level: this.challenges[index] });
+      return true;
     }
 
     reset() {
@@ -133,10 +183,14 @@
       } else {
         const ch = this.challenges[this.challengeIndex];
         if (ch && rig.viaducts.viaducts.length >= ch.targetLinks) {
+          this.completedLevels.add(this.challengeIndex);
           if (this.challengeIndex + 1 < this.challenges.length) {
+            this.unlockedLevel = Math.max(this.unlockedLevel, this.challengeIndex + 1);
+            this._saveProgress();
             this.challengeIndex += 1;
             this.events.emit('challenge:advance', { challenge: this.getCurrentStep() });
           } else {
+            this._saveProgress();
             this.completed = true;
             this.events.emit('tutorial:complete', { step: this.getCurrentStep() });
           }
