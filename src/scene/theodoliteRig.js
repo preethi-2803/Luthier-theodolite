@@ -61,8 +61,12 @@
         { id: 'gear', label: 'Clockwork Regulator', x: 1005, y: 274, r: 62 },
         { id: 'chimes', label: 'Brass Chime Bells', x: 1148, y: 262, r: 54 },
         { id: 'fork', label: 'A440 Tuning Fork', x: 966, y: 472, r: 48 },
-        { id: 'window', label: 'Arched Skylight', x: 221, y: 230, r: 80 }
+        { id: 'window', label: 'Arched Skylight', x: 221, y: 230, r: 80 },
+        { id: 'chasm-left', label: 'Left Chasm Resonator', x: 250, y: 455, r: 52 },
+        { id: 'chasm-right', label: 'Right Chasm Resonator', x: 1030, y: 455, r: 52 }
       ];
+
+      this.viaducts = new LG.ViaductSystem(audio, events);
     }
 
     get carriageX() {
@@ -86,16 +90,14 @@
 
     fireSightPulse() {
       this.pulseAlpha = 1;
-      this.audio.playBrassClick();
-      if (this.aimedTarget) {
-        this.events.emit('rig:announce', {
-          label: `Sight Lock · ${this.aimedTarget.label} (${this.aimDegrees}°)`
-        });
-      } else {
-        this.events.emit('rig:announce', {
-          label: `Transit Sight · ${this.aimDegrees}° · Fret ${Math.round(this.fretOffset)}`
-        });
+      if (this.alignment.status === 'LOCKED' && this.alignment.node) {
+        return this.viaducts.activateNode(this.alignment.node);
       }
+      this.audio.playBrassClick();
+      this.events.emit('rig:announce', {
+        label: `Transit Sight · ${this.aimDegrees}° · Fret ${Math.round(this.fretOffset)}`
+      });
+      return { action: 'pulse' };
     }
 
     nudgePendulum() {
@@ -235,6 +237,7 @@
 
       // Update transit scope target lock along sighting ray
       this._updateSightTarget();
+      this.viaducts.update(dt);
     }
 
     _updateSightTarget() {
@@ -506,6 +509,7 @@
       ctx.stroke();
 
       // 9. Collimated Transit Scope Sighting Beam & Target Reticle
+      this.viaducts.render(ctx, time);
       this._renderSightBeam(ctx, cx, ringCy);
 
       // 10. Rotating Optical Transit Scope Barrel

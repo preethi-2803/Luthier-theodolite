@@ -331,6 +331,11 @@
             this.scene.rig.reset();
             return;
           }
+          if (code === 'KeyC') {
+            this.audio.unlock();
+            this.scene.rig.viaducts.clear();
+            return;
+          }
           if (code === 'Space') {
             if (event) event.preventDefault();
             this.audio.unlock();
