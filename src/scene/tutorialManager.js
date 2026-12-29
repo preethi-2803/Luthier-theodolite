@@ -53,6 +53,14 @@
           targetLinks: 4,
           pressureDifficulty: 2.15,
           tensionRate: 2.35
+        },
+        {
+          id: 'harmonic-masterwork',
+          title: 'Challenge 4 · Harmonic Masterwork',
+          instruction: 'Link 5 connected chasm viaducts while surviving peak string tension!',
+          targetLinks: 5,
+          pressureDifficulty: 2.5,
+          tensionRate: 2.8
         }
       ];
 
