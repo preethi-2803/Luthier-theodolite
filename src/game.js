@@ -1,0 +1,462 @@
+(function (global) {
+  'use strict';
+
+  const LG = (global.LuthierGame = global.LuthierGame || {});
+
+  /**
+   * Main HTML5 Canvas game bootstrapper & lifecycle coordinator.
+   * Connects compatibility layer, HiDPI viewport, input, assets, state machine,
+   * audio engine, workshop scene, and lightweight HTML HUD overlays.
+   */
+  class Game {
+    constructor() {
+      this.config = LG.CONFIG;
+      this.statesEnum = LG.GAME_STATES;
+      this.compat = LG.compat;
+      this.capabilities = this.compat.detectCapabilities();
+
+      this.stageEl = document.getElementById('stage');
+      this.canvas = document.getElementById('game-canvas');
+      this.hudLayer = document.getElementById('hud-layer');
+      this.loadingOverlay = document.getElementById('loading-overlay');
+      this.loadingFill = document.getElementById('loading-bar-fill');
+      this.loadingText = document.getElementById('loading-status');
+      this.titleOverlay = document.getElementById('title-overlay');
+      this.pauseOverlay = document.getElementById('pause-overlay');
+      this.workshopHud = document.getElementById('workshop-hud');
+      this.stateBadge = document.getElementById('state-badge');
+      this.errorOverlay = document.getElementById('error-overlay');
+      this.errorMessage = document.getElementById('error-message');
+
+      this.btnEnter = document.getElementById('btn-enter');
+      this.btnPause = document.getElementById('btn-pause');
+      this.btnResume = document.getElementById('btn-resume');
+      this.btnTitle = document.getElementById('btn-title');
+      this.btnMute = document.getElementById('btn-mute');
+      this.btnDebug = document.getElementById('btn-debug');
+
+      this.events = new LG.EventBus();
+      this.audio = new LG.AudioEngine(this.capabilities, this.events);
+      this.assets = new LG.AssetManager(this.config, this.compat);
+      this.state = new LG.StateManager(this.events);
+
+      this.viewport = null;
+      this.input = null;
+      this.scene = null;
+
+      this.rafId = null;
+      this.lastTimestamp = 0;
+      this.running = false;
+      this.showDebug = false;
+      this.fps = 60;
+      this._fpsSamples = [];
+      this._resizeObserver = null;
+      this._frameCount = 0;
+
+      this._init();
+    }
+
+    _showFatalError(message) {
+      if (this.errorMessage) this.errorMessage.textContent = message;
+      if (this.errorOverlay) this.errorOverlay.hidden = false;
+      if (this.loadingOverlay) this.loadingOverlay.hidden = true;
+    }
+
+    _init() {
+      if (!this.canvas || !this.capabilities.canvas2d) {
+        this._showFatalError(
+          'HTML5 Canvas 2D is not supported in this browser. Please update your browser to view Luthier Theodolite.'
+        );
+        return;
+      }
+
+      try {
+        this.viewport = new LG.ViewportManager(this.canvas, this.stageEl, this.config);
+        this.input = new LG.InputManager(this.canvas, this.viewport, this.events, this.capabilities);
+        this.scene = new LG.WorkshopScene(this.config, this.assets, this.compat, this.audio, this.events);
+      } catch (err) {
+        console.error('[Game] Initialization error:', err);
+        this._showFatalError(`Unable to initialize graphics context: ${err.message}`);
+        return;
+      }
+
+      this._registerStates();
+      this._bindEvents();
+      this._bindResize();
+
+      this.state.setState(this.statesEnum.BOOT);
+      this.state.setState(this.statesEnum.LOADING);
+      this._startLoop();
+    }
+
+    _registerStates() {
+      const S = this.statesEnum;
+
+      this.state.register(S.BOOT, {
+        onEnter: () => {
+          this._syncOverlays(S.BOOT);
+        }
+      });
+
+      this.state.register(S.LOADING, {
+        onEnter: () => {
+          this._syncOverlays(S.LOADING);
+          this._beginAssetLoad();
+        },
+        render: (ctx, viewport) => {
+          ctx.fillStyle = this.config.PALETTE.shadowDeep;
+          ctx.fillRect(
+            viewport.visibleLeft,
+            viewport.visibleTop,
+            viewport.visibleWidth,
+            viewport.visibleHeight
+          );
+        }
+      });
+
+      this.state.register(S.TITLE, {
+        onEnter: () => {
+          this.input.setCursor('default');
+          this._syncOverlays(S.TITLE);
+        },
+        update: (dt) => {
+          this.scene.setPointer(this.input.nx * 0.55, this.input.ny * 0.55);
+          this.scene.handleHover(0, 0, false);
+          this.scene.update(dt, this.capabilities.reducedMotion);
+        },
+        render: (ctx, viewport) => {
+          this.scene.render(ctx, viewport, S.TITLE);
+          // Gentle dim behind title typography so contrast stays crisp
+          ctx.save();
+          const grad = ctx.createLinearGradient(0, 0, 0, this.config.STAGE_HEIGHT);
+          grad.addColorStop(0, 'rgba(12, 9, 7, 0.34)');
+          grad.addColorStop(0.5, 'rgba(12, 9, 7, 0.16)');
+          grad.addColorStop(1, 'rgba(12, 9, 7, 0.52)');
+          ctx.fillStyle = grad;
+          ctx.fillRect(
+            viewport.visibleLeft,
+            viewport.visibleTop,
+            viewport.visibleWidth,
+            viewport.visibleHeight
+          );
+          ctx.restore();
+        }
+      });
+
+      this.state.register(S.WORKSHOP, {
+        onEnter: () => {
+          this._syncOverlays(S.WORKSHOP);
+        },
+        update: (dt) => {
+          this.scene.setPointer(this.input.nx, this.input.ny);
+          const hovered = this.input.inside
+            ? this.scene.handleHover(this.input.x, this.input.y, true)
+            : this.scene.handleHover(-999, -999, false);
+          this.input.setCursor(hovered ? 'pointer' : 'default');
+          this.scene.update(dt, this.capabilities.reducedMotion);
+        },
+        render: (ctx, viewport) => {
+          this.scene.render(ctx, viewport, S.WORKSHOP);
+        }
+      });
+
+      this.state.register(S.PAUSED, {
+        onEnter: () => {
+          this.input.setCursor('default');
+          this._syncOverlays(S.PAUSED);
+        },
+        update: () => {
+          // Intentionally frozen simulation while paused
+        },
+        render: (ctx, viewport) => {
+          this.scene.render(ctx, viewport, S.PAUSED);
+          ctx.save();
+          ctx.fillStyle = 'rgba(14, 10, 8, 0.58)';
+          ctx.fillRect(
+            viewport.visibleLeft,
+            viewport.visibleTop,
+            viewport.visibleWidth,
+            viewport.visibleHeight
+          );
+          ctx.restore();
+        }
+      });
+    }
+
+    async _beginAssetLoad() {
+      const updateUI = (progress) => {
+        const pct = Math.round(progress * 100);
+        if (this.loadingFill) this.loadingFill.style.width = `${pct}%`;
+        if (this.loadingText) this.loadingText.textContent = `Calibrating workshop instruments… ${pct}%`;
+      };
+
+      try {
+        await this.assets.loadAll(LG.ASSET_MANIFEST, updateUI);
+      } catch (err) {
+        console.warn('[Game] Non-fatal asset load warning:', err);
+      }
+
+      // Brief settle so the player perceives a deliberate brass calibration boot
+      global.setTimeout(() => {
+        if (this.state.currentName === this.statesEnum.LOADING) {
+          this.state.setState(this.statesEnum.TITLE);
+        }
+      }, 240);
+    }
+
+    _syncOverlays(stateName) {
+      const S = this.statesEnum;
+      if (this.loadingOverlay) this.loadingOverlay.hidden = stateName !== S.LOADING;
+      if (this.titleOverlay) this.titleOverlay.hidden = stateName !== S.TITLE;
+      if (this.pauseOverlay) this.pauseOverlay.hidden = stateName !== S.PAUSED;
+      if (this.workshopHud) this.workshopHud.hidden = stateName !== S.WORKSHOP && stateName !== S.PAUSED;
+      if (this.stateBadge) this.stateBadge.textContent = stateName;
+      if (this.btnPause) {
+        this.btnPause.setAttribute('aria-pressed', stateName === S.PAUSED ? 'true' : 'false');
+        this.btnPause.textContent = stateName === S.PAUSED ? 'Resume' : 'Pause';
+      }
+      document.body.setAttribute('data-state', stateName.toLowerCase());
+    }
+
+    _bindEvents() {
+      const S = this.statesEnum;
+
+      if (this.btnEnter) {
+        this.btnEnter.addEventListener('click', () => {
+          this.audio.unlock();
+          this.audio.playEnterChime();
+          this.state.setState(S.WORKSHOP);
+        });
+      }
+
+      if (this.btnPause) {
+        this.btnPause.addEventListener('click', () => {
+          this.audio.unlock();
+          this.audio.playBrassClick();
+          this.togglePause();
+        });
+      }
+
+      if (this.btnResume) {
+        this.btnResume.addEventListener('click', () => {
+          this.audio.unlock();
+          this.audio.playBrassClick();
+          this.state.setState(S.WORKSHOP);
+        });
+      }
+
+      if (this.btnTitle) {
+        this.btnTitle.addEventListener('click', () => {
+          this.audio.unlock();
+          this.audio.playBrassClick();
+          this.state.setState(S.TITLE);
+        });
+      }
+
+      if (this.btnMute) {
+        this.btnMute.addEventListener('click', () => {
+          const muted = this.audio.toggleMute();
+          this.btnMute.textContent = muted ? 'Sound: Off' : 'Sound: On';
+          this.btnMute.setAttribute('aria-pressed', muted ? 'true' : 'false');
+        });
+      }
+
+      if (this.btnDebug) {
+        this.btnDebug.addEventListener('click', () => {
+          this.showDebug = !this.showDebug;
+          this.btnDebug.setAttribute('aria-pressed', this.showDebug ? 'true' : 'false');
+        });
+      }
+
+      // Canvas interaction forwarding
+      this.events.on('input:down', (pt) => {
+        if (this.state.currentName === S.WORKSHOP) {
+          this.scene.handleClick(pt.x, pt.y, true);
+        }
+      });
+
+      // Keyboard shortcuts
+      this.events.on('input:keydown', ({ code, event }) => {
+        if (code === 'F3' || code === 'Backquote') {
+          if (event) event.preventDefault();
+          this.showDebug = !this.showDebug;
+          if (this.btnDebug) {
+            this.btnDebug.setAttribute('aria-pressed', this.showDebug ? 'true' : 'false');
+          }
+          return;
+        }
+        if (code === 'Escape' || code === 'KeyP') {
+          if (this.state.currentName === S.WORKSHOP || this.state.currentName === S.PAUSED) {
+            this.togglePause();
+          }
+          return;
+        }
+        if (code === 'Enter' || code === 'Space') {
+          if (this.state.currentName === S.TITLE) {
+            if (event) event.preventDefault();
+            this.audio.unlock();
+            this.audio.playEnterChime();
+            this.state.setState(S.WORKSHOP);
+          }
+        }
+        if (code === 'KeyM') {
+          const muted = this.audio.toggleMute();
+          if (this.btnMute) {
+            this.btnMute.textContent = muted ? 'Sound: Off' : 'Sound: On';
+            this.btnMute.setAttribute('aria-pressed', muted ? 'true' : 'false');
+          }
+        }
+        // Number keys 1-4 pluck G/D/A/E strings inside Workshop mode
+        if (this.state.currentName === S.WORKSHOP) {
+          const idx = ['Digit1', 'Digit2', 'Digit3', 'Digit4'].indexOf(code);
+          if (idx >= 0) {
+            this.audio.unlock();
+            this.scene.pluckString(idx);
+          }
+        }
+      });
+
+      // Keep tab switching tidy
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden && this.state.currentName === S.WORKSHOP) {
+          this.lastTimestamp = 0;
+        }
+      });
+    }
+
+    _bindResize() {
+      const handleResize = () => {
+        if (this.viewport) this.viewport.resize();
+      };
+
+      global.addEventListener('resize', handleResize);
+      global.addEventListener('orientationchange', handleResize);
+
+      if (this.capabilities.resizeObserver && this.stageEl) {
+        this._resizeObserver = new global.ResizeObserver(handleResize);
+        this._resizeObserver.observe(this.stageEl);
+      }
+    }
+
+    togglePause() {
+      const S = this.statesEnum;
+      if (this.state.currentName === S.WORKSHOP) {
+        this.state.setState(S.PAUSED);
+      } else if (this.state.currentName === S.PAUSED) {
+        this.state.setState(S.WORKSHOP);
+      }
+    }
+
+    _startLoop() {
+      if (this.running) return;
+      this.running = true;
+      this.lastTimestamp = this.compat.nowMs();
+
+      const tick = (ts) => {
+        if (!this.running) return;
+        const now = typeof ts === 'number' ? ts : this.compat.nowMs();
+        const rawDt = this.lastTimestamp ? (now - this.lastTimestamp) / 1000 : this.config.FIXED_STEP;
+        this.lastTimestamp = now;
+        const dt = Math.min(this.config.MAX_DT, Math.max(0.001, rawDt));
+
+        // Track smoothed FPS
+        this._fpsSamples.push(1 / dt);
+        if (this._fpsSamples.length > 24) this._fpsSamples.shift();
+        if (this._frameCount % 6 === 0) {
+          const sum = this._fpsSamples.reduce((a, b) => a + b, 0);
+          this.fps = Math.round(sum / this._fpsSamples.length);
+        }
+
+        try {
+          this.state.update(dt, this);
+          const ctx = this.viewport.beginFrame();
+          this.state.render(ctx, this.viewport, this);
+          if (this.showDebug) {
+            this._renderDebugHud(ctx, this.viewport);
+          }
+          this.viewport.endFrame();
+          this._frameCount += 1;
+        } catch (err) {
+          console.error('[Game] Frame loop error:', err);
+          this.running = false;
+          this._showFatalError(`Render error: ${err.message}`);
+          return;
+        }
+
+        this.rafId = this.compat.raf(tick);
+      };
+
+      this.rafId = this.compat.raf(tick);
+    }
+
+    _renderDebugHud(ctx, viewport) {
+      const vp = viewport.getSnapshot();
+      const lines = [
+        `STATE   : ${this.state.currentName}`,
+        `FPS     : ${this.fps}  (Frames: ${this._frameCount})`,
+        `STAGE   : ${this.config.STAGE_WIDTH}x${this.config.STAGE_HEIGHT}`,
+        `VIEW    : ${vp.cssWidth}x${vp.cssHeight} @ ${vp.dpr}x DPR`,
+        `BUFFER  : ${vp.pixelWidth}x${vp.pixelHeight} (scale ${vp.scale})`,
+        `POINTER : ${Math.round(this.input.x)}, ${Math.round(this.input.y)}`,
+        `AUDIO   : ${this.capabilities.webAudio ? (this.audio.muted ? 'muted' : 'ready') : 'unavailable'}`,
+        `COMPAT  : rAF=${this.capabilities.requestAnimationFrame} RO=${this.capabilities.resizeObserver} PE=${this.capabilities.pointerEvents}`
+      ];
+
+      const x = viewport.visibleLeft + 24;
+      const y = viewport.visibleTop + 66;
+      const w = 310;
+      const h = lines.length * 17 + 18;
+
+      ctx.save();
+      ctx.fillStyle = 'rgba(14, 10, 8, 0.84)';
+      this.compat.roundedRectPath(ctx, x, y, w, h, 8);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(216, 171, 91, 0.58)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      ctx.font = '12px Consolas, "Courier New", monospace';
+      ctx.fillStyle = '#f3d48b';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      lines.forEach((line, i) => {
+        ctx.fillText(line, x + 12, y + 10 + i * 17);
+      });
+      ctx.restore();
+    }
+
+    getDiagnostics() {
+      return {
+        version: this.config.VERSION,
+        state: this.state.currentName,
+        frameCount: this._frameCount,
+        fps: this.fps,
+        viewport: this.viewport ? this.viewport.getSnapshot() : null,
+        capabilities: this.capabilities,
+        assetsLoaded: this.assets.loadedCount,
+        assetsTotal: this.assets.totalCount,
+        textures: Array.from(this.assets.textures.keys()),
+        running: this.running
+      };
+    }
+
+    destroy() {
+      this.running = false;
+      if (this.rafId !== null) this.compat.caf(this.rafId);
+      if (this._resizeObserver) this._resizeObserver.disconnect();
+      if (this.input) this.input.destroy();
+      this.events.clear();
+    }
+  }
+
+  function bootstrap() {
+    if (LG.instance) return;
+    LG.instance = new Game();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bootstrap);
+  } else {
+    bootstrap();
+  }
+})(window);

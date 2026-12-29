@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="theme-color" content="#14100d" />
+    <title>Luthier Theodolite — Acoustic Workshop</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body data-state="boot">
+    <main id="stage" class="stage" aria-label="Luthier Theodolite acoustic workshop canvas">
+      <canvas id="game-canvas" class="game-canvas" width="1280" height="720" tabindex="0">
+        Your browser does not support the HTML5 Canvas element required to run Luthier Theodolite.
+      </canvas>
+
+      <div id="hud-layer" class="hud-layer">
+        <!-- LOADING STATE -->
+        <section id="loading-overlay" class="overlay overlay-loading" aria-live="polite">
+          <div class="emblem" aria-hidden="true">
+            <span class="emblem-ring"></span>
+            <span class="emblem-core"></span>
+          </div>
+          <h1 class="brand-title">Luthier Theodolite</h1>
+          <div class="loading-bar" role="progressbar" aria-label="Loading assets">
+            <div id="loading-bar-fill" class="loading-bar-fill"></div>
+          </div>
+          <p id="loading-status" class="loading-status">Calibrating workshop instruments…</p>
+        </section>
+
+        <!-- TITLE STATE -->
+        <section id="title-overlay" class="overlay overlay-title" hidden>
+          <div class="title-card">
+            <p class="title-kicker">Acoustic &amp; Horological Atelier</p>
+            <h1 class="title-main">Luthier Theodolite</h1>
+            <div class="title-rule" aria-hidden="true">
+              <span></span>
+              <i></i>
+              <span></span>
+            </div>
+            <button id="btn-enter" class="brass-btn brass-btn-primary" type="button">
+              Enter Workshop
+            </button>
+          </div>
+        </section>
+
+        <!-- WORKSHOP TOP HUD -->
+        <header id="workshop-hud" class="workshop-hud" hidden>
+          <div class="hud-group hud-brand">
+            <span class="hud-title">Luthier Theodolite</span>
+            <span id="state-badge" class="state-badge">WORKSHOP</span>
+          </div>
+          <nav class="hud-group hud-controls" aria-label="Workshop controls">
+            <button id="btn-mute" class="brass-btn hud-btn" type="button" aria-pressed="false">
+              Sound: On
+            </button>
+            <button id="btn-debug" class="brass-btn hud-btn" type="button" aria-pressed="false" title="Toggle diagnostics (F3)">
+              Telemetry
+            </button>
+            <button id="btn-pause" class="brass-btn hud-btn" type="button" aria-pressed="false">
+              Pause
+            </button>
+          </nav>
+        </header>
+
+        <!-- PAUSED STATE -->
+        <section id="pause-overlay" class="overlay overlay-pause" hidden role="dialog" aria-modal="true" aria-labelledby="pause-heading">
+          <div class="pause-card">
+            <p class="title-kicker">Clockwork Halted</p>
+            <h2 id="pause-heading" class="pause-title">Workshop Paused</h2>
+            <div class="pause-actions">
+              <button id="btn-resume" class="brass-btn brass-btn-primary" type="button">Resume</button>
+              <button id="btn-title" class="brass-btn" type="button">Title Screen</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- FATAL ERROR FALLBACK -->
+        <section id="error-overlay" class="overlay overlay-error" hidden role="alert">
+          <div class="pause-card">
+            <h2 class="pause-title">Unable to Start Canvas</h2>
+            <p id="error-message" class="loading-status"></p>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <noscript>
+      <div class="noscript-banner">
+        Luthier Theodolite requires JavaScript enabled to render the interactive HTML5 Canvas workshop.
+      </div>
+    </noscript>
+
+    <!-- Ordered classic scripts: works seamlessly via both http:// and file:// -->
+    <script defer src="assets/manifest.js"></script>
+    <script defer src="src/core/config.js"></script>
+    <script defer src="src/core/compat.js"></script>
+    <script defer src="src/core/events.js"></script>
+    <script defer src="src/core/viewport.js"></script>
+    <script defer src="src/core/input.js"></script>
+    <script defer src="src/core/state.js"></script>
+    <script defer src="src/core/audio.js"></script>
+    <script defer src="src/core/assets.js"></script>
+    <script defer src="src/scene/drawing.js"></script>
+    <script defer src="src/scene/workshopScene.js"></script>
+    <script defer src="src/game.js"></script>
+  </body>
+</html>

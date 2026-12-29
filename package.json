@@ -1,0 +1,12 @@
+{
+  "name": "luthier-theodolite",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Steampunk-inspired acoustic workshop HTML5 Canvas game foundation.",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
