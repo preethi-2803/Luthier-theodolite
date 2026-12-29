@@ -46,6 +46,27 @@
       this.btnCloseLevels = document.getElementById('btn-close-levels');
       this.btnHowToPlay = document.getElementById('btn-how-to-play');
       this.btnCloseHowTo = document.getElementById('btn-close-howto');
+      this.btnHowToPrev = document.getElementById('btn-howto-prev');
+      this.btnHowToNext = document.getElementById('btn-howto-next');
+      this.btnHowToStart = document.getElementById('btn-howto-start');
+      this.howToPageIndicator = document.getElementById('howto-page-indicator');
+      this.howToPageTitle = document.getElementById('howto-page-title');
+      this.howToPageBody = document.getElementById('howto-page-body');
+      this.howToPageIndex = 0;
+      this.howToPages = [
+        {
+          title: '1 · Aim & Reposition',
+          body: 'Drag the transit scope or press W/S, Q/E, or ↑/↓ to aim. Drag the fret carriage or press A/D / ←/→ to reposition. Hold Shift for fine precision.'
+        },
+        {
+          title: '2 · Laser Viaducts',
+          body: 'Lock onto a resonant node (LOCKED) and press SPACE to set an anchor, then lock a second node and press SPACE to link across chasms. Avoid baffles!'
+        },
+        {
+          title: '3 · Pressure & Tension',
+          body: 'Watch the central pressure gauge (REDLINE) and pluck dissonant strings (1–4 or click) to relieve active tension hazards before rupture.'
+        }
+      ];
       this.levelSelectOverlay = document.getElementById('level-select-overlay');
       this.howToPlayOverlay = document.getElementById('how-to-play-overlay');
       this.levelList = document.getElementById('level-list');
@@ -333,7 +354,34 @@
         this.btnHowToPlay.addEventListener('click', () => {
           this.audio.unlock();
           this.audio.playBrassClick();
+          this.howToPageIndex = 0;
+          this._renderHowToPage();
           if (this.howToPlayOverlay) this.howToPlayOverlay.hidden = false;
+        });
+      }
+
+      if (this.btnHowToPrev) {
+        this.btnHowToPrev.addEventListener('click', () => {
+          this.audio.playBrassClick();
+          this.howToPageIndex = Math.max(0, this.howToPageIndex - 1);
+          this._renderHowToPage();
+        });
+      }
+
+      if (this.btnHowToNext) {
+        this.btnHowToNext.addEventListener('click', () => {
+          this.audio.playBrassClick();
+          this.howToPageIndex = Math.min(this.howToPages.length - 1, this.howToPageIndex + 1);
+          this._renderHowToPage();
+        });
+      }
+
+      if (this.btnHowToStart) {
+        this.btnHowToStart.addEventListener('click', () => {
+          this.audio.unlock();
+          this.audio.playEnterChime();
+          if (this.howToPlayOverlay) this.howToPlayOverlay.hidden = true;
+          this.restartWorkshop();
         });
       }
 
@@ -531,6 +579,18 @@
       };
 
       this.rafId = this.compat.raf(tick);
+    }
+
+    _renderHowToPage() {
+      const page = this.howToPages[this.howToPageIndex];
+      if (!page) return;
+      if (this.howToPageIndicator) {
+        this.howToPageIndicator.textContent = `${this.howToPageIndex + 1} / ${this.howToPages.length}`;
+      }
+      if (this.howToPageTitle) this.howToPageTitle.textContent = page.title;
+      if (this.howToPageBody) this.howToPageBody.textContent = page.body;
+      if (this.btnHowToPrev) this.btnHowToPrev.disabled = this.howToPageIndex === 0;
+      if (this.btnHowToNext) this.btnHowToNext.disabled = this.howToPageIndex === this.howToPages.length - 1;
     }
 
     _renderLevelSelect() {
