@@ -50,6 +50,27 @@
             <span class="hud-title">Luthier Theodolite</span>
             <span id="state-badge" class="state-badge">WORKSHOP</span>
           </div>
+          <div class="hud-telemetry-bar" aria-live="polite">
+            <div class="hud-meter">
+              <span class="hud-label">Pressure</span>
+              <div class="hud-track"><div id="hud-pressure-fill" class="hud-fill"></div></div>
+              <span id="hud-pressure-val" class="hud-val">12 PSI</span>
+            </div>
+            <div class="hud-meter">
+              <span class="hud-label">Tension</span>
+              <div class="hud-track"><div id="hud-tension-fill" class="hud-fill hud-fill-teal"></div></div>
+              <span id="hud-tension-val" class="hud-val">38%</span>
+            </div>
+            <div class="hud-meter">
+              <span class="hud-label">Viaducts</span>
+              <div class="hud-track"><div id="hud-progress-fill" class="hud-fill hud-fill-gold"></div></div>
+              <span id="hud-progress-val" class="hud-val">0 / 5</span>
+            </div>
+            <div class="hud-align-pill">
+              <span id="hud-align-dot" class="align-dot" data-status="SCANNING"></span>
+              <span id="hud-align-text" class="hud-val">SCANNING</span>
+            </div>
+          </div>
           <nav class="hud-group hud-controls" aria-label="Workshop controls">
             <button id="btn-mute" class="brass-btn hud-btn" type="button" aria-pressed="false">
               Sound: On

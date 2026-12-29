@@ -35,6 +35,15 @@
       this.btnMute = document.getElementById('btn-mute');
       this.btnDebug = document.getElementById('btn-debug');
 
+      this.hudPressureFill = document.getElementById('hud-pressure-fill');
+      this.hudPressureVal = document.getElementById('hud-pressure-val');
+      this.hudTensionFill = document.getElementById('hud-tension-fill');
+      this.hudTensionVal = document.getElementById('hud-tension-val');
+      this.hudProgressFill = document.getElementById('hud-progress-fill');
+      this.hudProgressVal = document.getElementById('hud-progress-val');
+      this.hudAlignDot = document.getElementById('hud-align-dot');
+      this.hudAlignText = document.getElementById('hud-align-text');
+
       this.events = new LG.EventBus();
       this.audio = new LG.AudioEngine(this.capabilities, this.events);
       this.assets = new LG.AssetManager(this.config, this.compat);
@@ -403,6 +412,9 @@
 
         try {
           this.state.update(dt, this);
+          if (this.state.currentName === this.statesEnum.WORKSHOP) {
+            this._updateHudTelemetry();
+          }
           const ctx = this.viewport.beginFrame();
           this.state.render(ctx, this.viewport, this);
           if (this.showDebug) {
@@ -421,6 +433,52 @@
       };
 
       this.rafId = this.compat.raf(tick);
+    }
+
+    _updateHudTelemetry() {
+      if (!this.scene || !this.scene.rig) return;
+      const rig = this.scene.rig;
+      const psi = Math.round(rig.pressure * 100);
+      const pressureDanger = rig.overheated || rig.pressure >= rig.redlineThreshold;
+
+      if (this.hudPressureFill) {
+        this.hudPressureFill.style.width = `${psi}%`;
+        this.hudPressureFill.classList.toggle('is-danger', pressureDanger);
+      }
+      if (this.hudPressureVal) {
+        this.hudPressureVal.textContent = rig.overheated ? 'VENTING!' : `${psi} PSI`;
+      }
+
+      let maxTension = 0;
+      for (let i = 0; i < this.scene.strings.length; i += 1) {
+        if (this.scene.strings[i].tension > maxTension) {
+          maxTension = this.scene.strings[i].tension;
+        }
+      }
+      const tensionPct = Math.round(maxTension * 100);
+      const hasHazard = this.scene.activeHazards && this.scene.activeHazards.length > 0;
+      if (this.hudTensionFill) {
+        this.hudTensionFill.style.width = `${tensionPct}%`;
+        this.hudTensionFill.classList.toggle('is-danger', hasHazard);
+      }
+      if (this.hudTensionVal) {
+        this.hudTensionVal.textContent = hasHazard
+          ? `HAZARD ${this.scene.activeHazards.join(',')}`
+          : `${tensionPct}%`;
+      }
+
+      const links = rig.viaducts.viaducts.length;
+      const goal = 5;
+      const progPct = Math.min(100, Math.round((links / goal) * 100));
+      if (this.hudProgressFill) this.hudProgressFill.style.width = `${progPct}%`;
+      if (this.hudProgressVal) this.hudProgressVal.textContent = `${links} / ${goal}`;
+
+      if (this.hudAlignDot) this.hudAlignDot.setAttribute('data-status', rig.alignment.status);
+      if (this.hudAlignText) {
+        this.hudAlignText.textContent = rig.alignment.node
+          ? `${rig.alignment.status}: ${rig.alignment.node.label}`
+          : rig.alignment.status;
+      }
     }
 
     _renderDebugHud(ctx, viewport) {
