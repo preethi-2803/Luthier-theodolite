@@ -4,8 +4,9 @@
   const LG = (global.LuthierGame = global.LuthierGame || {});
 
   /**
-   * Guided Tutorial Level introducing basic aiming, alignment,
-   * and simple cross-chasm laser viaduct construction.
+   * Guided Tutorial & Multi-Node Workshop Challenge Progression.
+   * Escalates required viaduct links, pressure buildup difficulty, and
+   * active string tension rate across levels.
    */
   class TutorialManager {
     constructor(events) {
@@ -27,22 +28,58 @@
           instruction: 'Aim at Brass Chime Bells and press SPACE to complete the viaduct.'
         }
       ];
+
+      this.challenges = [
+        {
+          id: 'chasm-resonance',
+          title: 'Challenge 1 · Chasm Resonance',
+          instruction: 'Link 2 laser viaducts across the workshop while managing active string tension.',
+          targetLinks: 2,
+          pressureDifficulty: 1.35,
+          tensionRate: 1.45
+        },
+        {
+          id: 'grand-network',
+          title: 'Challenge 2 · Grand Acoustic Network',
+          instruction: 'Link 3 laser viaducts under high pressure load and dissonant hazards!',
+          targetLinks: 3,
+          pressureDifficulty: 1.75,
+          tensionRate: 1.9
+        }
+      ];
+
       this.stepIndex = 0;
+      this.challengeIndex = -1; // -1 = tutorial, 0+ = multi-node challenges
       this.completed = false;
     }
 
     reset() {
       this.stepIndex = 0;
+      this.challengeIndex = -1;
       this.completed = false;
+    }
+
+    getDifficulty() {
+      if (this.challengeIndex >= 0 && this.challengeIndex < this.challenges.length) {
+        const ch = this.challenges[this.challengeIndex];
+        return {
+          pressureDifficulty: ch.pressureDifficulty,
+          tensionRate: ch.tensionRate
+        };
+      }
+      return { pressureDifficulty: 1.0, tensionRate: 1.0 };
     }
 
     getCurrentStep() {
       if (this.completed) {
         return {
           id: 'done',
-          title: 'Tutorial Complete',
-          instruction: 'Workshop ready! Link nodes across chasms and watch your pressure.'
+          title: 'Atelier Mastered',
+          instruction: 'All multi-node acoustic challenges complete! Free-play workshop unlocked.'
         };
+      }
+      if (this.challengeIndex >= 0) {
+        return this.challenges[this.challengeIndex];
       }
       return this.steps[this.stepIndex];
     }
@@ -50,23 +87,35 @@
     update(rig) {
       if (this.completed || !rig) return;
 
-      const step = this.steps[this.stepIndex];
-      if (!step) return;
-
-      if (step.id === 'aim') {
-        if (rig.alignment.status === 'LOCKED' && rig.alignment.node && rig.alignment.node.id === 'gear') {
-          this.stepIndex = 1;
-          this.events.emit('tutorial:step', { step: this.getCurrentStep() });
+      if (this.challengeIndex < 0) {
+        const step = this.steps[this.stepIndex];
+        if (!step) return;
+        if (step.id === 'aim') {
+          if (rig.alignment.status === 'LOCKED' && rig.alignment.node && rig.alignment.node.id === 'gear') {
+            this.stepIndex = 1;
+            this.events.emit('tutorial:step', { step: this.getCurrentStep() });
+          }
+        } else if (step.id === 'anchor') {
+          if (rig.viaducts.pendingNode && rig.viaducts.pendingNode.id === 'gear') {
+            this.stepIndex = 2;
+            this.events.emit('tutorial:step', { step: this.getCurrentStep() });
+          }
+        } else if (step.id === 'connect') {
+          if (rig.viaducts.viaducts.length >= 1) {
+            this.challengeIndex = 0;
+            this.events.emit('tutorial:step', { step: this.getCurrentStep() });
+          }
         }
-      } else if (step.id === 'anchor') {
-        if (rig.viaducts.pendingNode && rig.viaducts.pendingNode.id === 'gear') {
-          this.stepIndex = 2;
-          this.events.emit('tutorial:step', { step: this.getCurrentStep() });
-        }
-      } else if (step.id === 'connect') {
-        if (rig.viaducts.viaducts.length >= 1) {
-          this.completed = true;
-          this.events.emit('tutorial:complete', { step: this.getCurrentStep() });
+      } else {
+        const ch = this.challenges[this.challengeIndex];
+        if (ch && rig.viaducts.viaducts.length >= ch.targetLinks) {
+          if (this.challengeIndex + 1 < this.challenges.length) {
+            this.challengeIndex += 1;
+            this.events.emit('challenge:advance', { challenge: this.getCurrentStep() });
+          } else {
+            this.completed = true;
+            this.events.emit('tutorial:complete', { step: this.getCurrentStep() });
+          }
         }
       }
     }

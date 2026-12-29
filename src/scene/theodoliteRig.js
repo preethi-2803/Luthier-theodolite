@@ -57,6 +57,7 @@
 
       // Central pressure gauge (0..1) & critical redline state
       this.pressure = 0.12;
+      this.pressureDifficulty = 1.0;
       this.redlineThreshold = 0.75;
       this.overheated = false;
       this.cooldownTimer = 0;
@@ -114,7 +115,7 @@
 
     addPressure(amount) {
       if (this.overheated) return;
-      this.pressure = Math.min(1.05, Math.max(0, this.pressure + amount));
+      this.pressure = Math.min(1.05, Math.max(0, this.pressure + amount * this.pressureDifficulty));
       if (this.pressure >= 1.0) {
         this.pressure = 1.0;
         this.overheated = true;

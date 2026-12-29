@@ -419,6 +419,9 @@
           this.state.update(dt, this);
           if (this.state.currentName === this.statesEnum.WORKSHOP) {
             this.tutorial.update(this.scene.rig);
+            const diff = this.tutorial.getDifficulty();
+            if (this.scene.rig) this.scene.rig.pressureDifficulty = diff.pressureDifficulty;
+            this.scene.tensionRate = diff.tensionRate;
             this._updateHudTelemetry();
           }
           const ctx = this.viewport.beginFrame();

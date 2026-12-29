@@ -328,9 +328,10 @@
           s.amp = 0;
         }
 
-        // Dynamic tension drift + pressure coupling
-        const drift = Math.sin(this.time * (0.9 + i * 0.37) + i * 1.7) * 0.08 * dt;
-        s.tension = Math.max(0.15, Math.min(1, s.tension + drift + pressureLoad * dt * 0.25 - dt * 0.03));
+        // Dynamic tension drift + pressure coupling scaled by active challenge rate
+        const tRate = this.tensionRate || 1.0;
+        const drift = Math.sin(this.time * (0.9 + i * 0.37) + i * 1.7) * 0.08 * tRate * dt;
+        s.tension = Math.max(0.15, Math.min(1, s.tension + drift + pressureLoad * tRate * dt * 0.25 - dt * 0.03));
 
         if (s.tension >= 0.82) {
           if (!s.hazard) {
