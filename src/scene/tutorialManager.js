@@ -61,6 +61,14 @@
           targetLinks: 5,
           pressureDifficulty: 2.5,
           tensionRate: 2.8
+        },
+        {
+          id: 'grand-symphony',
+          title: 'Final Level · Grand Theodolite Symphony',
+          instruction: 'Link 6 complex node viaducts across chasms while surviving redline & tension hazards!',
+          targetLinks: 6,
+          pressureDifficulty: 2.85,
+          tensionRate: 3.2
         }
       ];
 

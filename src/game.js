@@ -477,7 +477,7 @@
       }
 
       const links = rig.viaducts.viaducts.length;
-      const goal = 5;
+      const goal = 6;
       const progPct = Math.min(100, Math.round((links / goal) * 100));
       if (this.hudProgressFill) this.hudProgressFill.style.width = `${progPct}%`;
       if (this.hudProgressVal) this.hudProgressVal.textContent = `${links} / ${goal}`;
